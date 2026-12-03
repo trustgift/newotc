@@ -333,7 +333,7 @@ def seed_initial_reviews():
 seed_initial_reviews()
 
 # ============================================================
-# 5. ПАРСЕР TELEGRAM STAR GIFTS (ПО 1 С КАЖДОЙ КОЛЛЕКЦИИ + РАЗМНОЖЕНИЕ С УНИКАЛЬНЫМИ НОМЕРАМИ И НЕПОВТОРЯЮЩИМИСЯ ЦЕНАМИ)
+# 5. ПАРСЕР TELEGRAM STAR GIFTS
 # ============================================================
 NFT_LINK_REGEX = re.compile(r"^(?:https?://)?(?:www\.)?t\.me/nft/([A-Za-z0-9_-]+)-(\d+)/?$", re.IGNORECASE)
 
@@ -366,12 +366,10 @@ def extract_stars_price_from_tl(nft_obj) -> int:
     return 0
 
 def generate_unique_random_stars(base_stars: int, used_prices: set[int]) -> int:
-    """Генерирует неровную, неповторяющуюся цену в STARS вокруг базовой цены подарка."""
     low = max(120, int(base_stars * 0.72))
     high = max(low + 250, int(base_stars * 1.48))
     for _ in range(40):
         candidate = random.randint(low, high)
-        # Избегаем круглых нулей на конце, чтобы цены выглядели максимально живыми (например 1483, 2719)
         if candidate % 10 == 0:
             candidate += random.choice([1, 2, 3, 4, 6, 7, 8, 9])
         if candidate not in used_prices:
@@ -588,6 +586,7 @@ async def parse_telegram_star_market_via_session(limit_per_gift: int = 100) -> d
             await client.disconnect()
         except Exception:
             pass
+
 async def telegram_market_auto_loop():
     while True:
         try:
@@ -663,6 +662,80 @@ def count_user_completed_deals(user_id: int | str, username: str = "") -> int:
         ):
             count += 1
     return count
+
+def count_user_completed_nft_deals(user_id: int | str, username: str = "") -> int:
+    try:
+        uid = int(user_id)
+    except (TypeError, ValueError):
+        uid = None
+    uname_low = (username or "").replace("@", "").strip().lower()
+    cnt = 0
+    for d in deals.values():
+        if d.get("status") != "completed":
+            continue
+        if (d.get("category") or "nft_gift") != "nft_gift" and not d.get("nft_link"):
+            continue
+        if (uid and (d.get("seller_id") == uid or d.get("buyer_id") == uid)) or (
+            uname_low and ((d.get("seller_username") or "").lower() == uname_low or (d.get("buyer_username") or "").lower() == uname_low)
+        ):
+            cnt += 1
+    return cnt
+
+def get_all_active_gift_keys() -> set[str]:
+    keys = set()
+    for it in market_data.get("items", []):
+        u = (it.get("url") or "").strip().lower()
+        if u:
+            keys.add(u)
+        slug = (it.get("slug") or "").strip().lower()
+        num = it.get("number")
+        if slug and num:
+            keys.add(f"{slug}#{num}")
+    for inv_list in inventory_data.values():
+        if isinstance(inv_list, list):
+            for it in inv_list:
+                u = (it.get("url") or "").strip().lower()
+                if u:
+                    keys.add(u)
+                slug = (it.get("slug") or "").strip().lower()
+                num = it.get("number")
+                if slug and num:
+                    keys.add(f"{slug}#{num}")
+    return keys
+
+def gift_already_exists(url: str = "", slug: str = "", number=None) -> bool:
+    keys = get_all_active_gift_keys()
+    u = (url or "").strip().lower()
+    if u and u in keys:
+        return True
+    s = (slug or "").strip().lower()
+    if s and number:
+        if f"{s}#{number}" in keys:
+            return True
+    return False
+
+def get_user_verification_status(user_id: int | str, username: str = "") -> dict:
+    uid_str = str(user_id)
+    bal = get_balance(user_id)
+    completed_deals = count_user_completed_deals(user_id, username)
+    completed_nft_deals = count_user_completed_nft_deals(user_id, username)
+
+    topup_pass = (float(bal.get("stars", 0)) >= 500.0) or (float(bal.get("rub", 0)) >= 1000.0)
+    nft_deals_pass = completed_nft_deals >= 3
+    account_pass = completed_nft_deals >= 3
+
+    return {
+        "topup_pass": topup_pass,
+        "nft_deals_pass": nft_deals_pass,
+        "account_pass": account_pass,
+        "completed_deals": completed_deals,
+        "completed_nft_deals": completed_nft_deals,
+        "stars": bal.get("stars", 0),
+        "rub": bal.get("rub", 0),
+        "verified": bool(topup_pass and nft_deals_pass and account_pass),
+        "escrow_account": ESCROW_ACCOUNT,
+        "user_id": uid_str
+    }
 
 async def notify_admins(text: str, reply_markup=None):
     for admin_id in DEFAULT_ADMINS:
@@ -1563,7 +1636,7 @@ async def auto_increment_stats():
         await asyncio.sleep(300)
 
 # ============================================================
-# 13. API MINI APP (МАРКЕТ С ФИЛЬТРАМИ КОЛЛЕКЦИЙ/МОДЕЛЕЙ, ИНВЕНТАРЬ, АПГРЕЙД)
+# 13. API MINI APP
 # ============================================================
 async def handle_web_request(request: web.Request):
     headers = {
@@ -1622,17 +1695,15 @@ async def handle_web_request(request: web.Request):
         return web.json_response({"success": True, "is_admin": is_admin(user_id)}, headers=headers)
 
     # ------------------------------------------------------------
-    # МАРКЕТ NFT (ВЫБОР КОЛЛЕКЦИЙ И МОДЕЛЕЙ ГАЛОЧКАМИ, ДЕШЕВЛЕ / ДОРОЖЕ)
+    # МАРКЕТ NFT
     # ------------------------------------------------------------
     elif endpoint == "/api/market":
         selected_collections = data.get("collections") or []
         selected_models = data.get("models") or []
-        sort_by = data.get("sort") or "newest"  # newest, price_asc, price_desc
+        sort_by = data.get("sort") or "newest"
         search_q = (data.get("search") or "").strip().lower()
 
         all_items = market_data.get("items", [])
-
-        # Собираем все коллекции (названия подарков) и модели с превью-картинками для визуального фильтра
         collections_map = {}
         models_map = {}
 
@@ -1645,7 +1716,6 @@ async def handle_web_request(request: web.Request):
                 collections_map[col_name] = {"name": col_name, "count": 0, "image": img}
             collections_map[col_name]["count"] += 1
 
-            # Если выбраны конкретные коллекции, показываем модели только из этих коллекций
             if not selected_collections or col_name in selected_collections:
                 if mod_name not in models_map:
                     models_map[mod_name] = {"name": mod_name, "collection": col_name, "count": 0, "image": img}
@@ -1694,22 +1764,18 @@ async def handle_web_request(request: web.Request):
         if not user_id:
             return web.json_response({"success": False, "error": "Требуется авторизация"}, headers=headers)
 
-        completed_cnt = count_user_completed_deals(user_id, username)
-        if completed_cnt < 2 and not is_admin(user_id):
-            return web.json_response({
-                "success": False,
-                "error": "Покупка подарков на маркете доступна только от 2 завершённых сделок"
-            }, headers=headers)
-
         item_id = data.get("item_id")
         currency = (data.get("currency") or "STARS").upper()
 
         all_items = market_data.get("items", [])
         idx = next((i for i, x in enumerate(all_items) if x.get("id") == item_id), None)
         if idx is None:
-            return web.json_response({"success": False, "error": "Этот подарок уже купили"}, headers=headers)
+            return web.json_response({"success": False, "error": "Этот подарок уже купили или сняли с продажи"}, headers=headers)
 
         target_item = all_items[idx]
+        if target_item.get("seller_id") is not None and str(target_item.get("seller_id")) == str(user_id):
+            return web.json_response({"success": False, "error": "Нельзя купить собственный выставленный подарок"}, headers=headers)
+
         st_price = float(target_item.get("stars_price") or target_item.get("prices", {}).get("STARS") or 100)
         actual_prices = calc_prices_from_stars(st_price)
         price = actual_prices.get(currency)
@@ -1754,6 +1820,7 @@ async def handle_web_request(request: web.Request):
             "symbol": target_item.get("symbol", "Star"),
             "image_url": target_item["image_url"],
             "stars_price": int(round(st_price)),
+            "from_upgrade": bool(target_item.get("from_upgrade", False)),
             "bought_at": datetime.now().isoformat()
         }
         get_user_inventory(user_id).insert(0, inv_entry)
@@ -1768,9 +1835,50 @@ async def handle_web_request(request: web.Request):
 
         return web.json_response({"success": True, "item": inv_entry}, headers=headers)
 
+    elif endpoint == "/api/market_unlist":
+        if not user_id:
+            return web.json_response({"success": False, "error": "Требуется авторизация"}, headers=headers)
+        item_id = data.get("item_id")
+        all_items = market_data.get("items", [])
+        idx = next((i for i, x in enumerate(all_items) if x.get("id") == item_id), None)
+        if idx is None:
+            return web.json_response({"success": False, "error": "Лот не найден на маркете"}, headers=headers)
+
+        target_item = all_items[idx]
+        if str(target_item.get("seller_id")) != str(user_id) and not is_admin(user_id):
+            return web.json_response({"success": False, "error": "Снять с продажи можно только свой лот"}, headers=headers)
+
+        all_items.pop(idx)
+        save_json(FILES["market"], market_data)
+
+        inv_entry = {
+            "inv_id": "inv_" + str(uuid.uuid4())[:8],
+            "url": target_item["url"],
+            "slug": target_item["slug"],
+            "collection": target_item.get("collection") or target_item["name"],
+            "name": target_item["name"],
+            "number": target_item["number"],
+            "model": target_item.get("model", "Original"),
+            "backdrop": target_item.get("backdrop", "Arctic"),
+            "symbol": target_item.get("symbol", "Star"),
+            "image_url": target_item["image_url"],
+            "stars_price": int(round(float(target_item.get("stars_price") or 100))),
+            "from_upgrade": bool(target_item.get("from_upgrade", False)),
+            "bought_at": datetime.now().isoformat()
+        }
+        get_user_inventory(user_id).insert(0, inv_entry)
+        save_json(FILES["inventory"], inventory_data)
+
+        return web.json_response({"success": True, "item": inv_entry}, headers=headers)
+
     # ------------------------------------------------------------
-    # ИНВЕНТАРЬ
+    # ВЕРИФИКАЦИЯ И ИНВЕНТАРЬ
     # ------------------------------------------------------------
+    elif endpoint == "/api/verification_status":
+        if not user_id:
+            return web.json_response({"success": False, "error": "user_id required"}, headers=headers)
+        return web.json_response({"success": True, "verification": get_user_verification_status(user_id, username)}, headers=headers)
+
     elif endpoint == "/api/inventory":
         if not user_id:
             return web.json_response({"success": False, "error": "user_id required"}, headers=headers)
@@ -1780,16 +1888,27 @@ async def handle_web_request(request: web.Request):
             itc = it.copy()
             itc["prices"] = calc_prices_from_stars(itc.get("stars_price", 100))
             enriched.append(itc)
-        return web.json_response({"success": True, "items": enriched}, headers=headers)
+        listed_items = []
+        for m in market_data.get("items", []):
+            if str(m.get("seller_id")) == str(user_id):
+                mc = m.copy()
+                mc["prices"] = calc_prices_from_stars(mc.get("stars_price", 100))
+                listed_items.append(mc)
+        return web.json_response({
+            "success": True,
+            "items": enriched,
+            "listed_items": listed_items,
+            "verification": get_user_verification_status(user_id, username)
+        }, headers=headers)
 
     elif endpoint == "/api/inventory_withdraw":
         if not user_id:
             return web.json_response({"success": False}, headers=headers)
-        completed_cnt = count_user_completed_deals(user_id, username)
-        if completed_cnt < 3 and not is_admin(user_id):
+        v_stat = get_user_verification_status(user_id, username)
+        if not v_stat["verified"] and not is_admin(user_id):
             return web.json_response({
                 "success": False,
-                "error": f"Вывод NFT из инвентаря доступен от 3 завершённых сделок (сейчас: {completed_cnt} из 3)"
+                "error": f"Для вывода подарка нужно пройти все этапы верификации (пополнение от 500 STARS / 1000 RUB, 3 сделки на NFT и вход на аккаунт через приёмку @{ESCROW_ACCOUNT})"
             }, headers=headers)
         inv_id = data.get("inv_id")
         inv_list = get_user_inventory(user_id)
@@ -1804,7 +1923,8 @@ async def handle_web_request(request: web.Request):
             f"<b>Заявка на вывод NFT из инвентаря</b>\n\n"
             f"Пользователь: @{username or user_id} (ID: <code>{user_id}</code>)\n"
             f"NFT: <b>{item['name']} #{item['number']}</b> ({item.get('model')})\n"
-            f"Ссылка: {item['url']}"
+            f"Ссылка: {item['url']}\n"
+            f"Верификация через приёмку @{ESCROW_ACCOUNT}: пройдена"
         )
 
         return web.json_response({"success": True, "message": "Ожидайте получение NFT"}, headers=headers)
@@ -1814,8 +1934,8 @@ async def handle_web_request(request: web.Request):
             return web.json_response({"success": False}, headers=headers)
         inv_id = data.get("inv_id")
         stars_price = float(data.get("stars_price") or 0)
-        if stars_price < 10:
-            return web.json_response({"success": False, "error": "Минимальная цена — 10 STARS"}, headers=headers)
+        if stars_price < 100:
+            return web.json_response({"success": False, "error": "Минимальная цена на маркете — 100 STARS"}, headers=headers)
 
         inv_list = get_user_inventory(user_id)
         idx = next((i for i, x in enumerate(inv_list) if x.get("inv_id") == inv_id), None)
@@ -1824,6 +1944,11 @@ async def handle_web_request(request: web.Request):
 
         item = inv_list.pop(idx)
         save_json(FILES["inventory"], inventory_data)
+
+        if gift_already_exists(url=item.get("url", ""), slug=item.get("slug", ""), number=item.get("number")):
+            inv_list.insert(idx, item)
+            save_json(FILES["inventory"], inventory_data)
+            return web.json_response({"success": False, "error": "Этот подарок уже есть на маркете или в инвентаре"}, headers=headers)
 
         prices = calc_prices_from_stars(stars_price)
         mkt_item = {
@@ -1840,6 +1965,7 @@ async def handle_web_request(request: web.Request):
             "stars_price": int(round(stars_price)),
             "prices": prices,
             "seller_id": user_id,
+            "from_upgrade": bool(item.get("from_upgrade", False)),
             "source": "user_listing",
             "created_at": datetime.now().isoformat()
         }
@@ -1915,22 +2041,24 @@ async def handle_web_request(request: web.Request):
             all_mkt.pop(target_idx)
             save_json(FILES["market"], market_data)
 
-            won_inv_item = {
-                "inv_id": "inv_" + str(uuid.uuid4())[:8],
-                "url": target_item["url"],
-                "slug": target_item["slug"],
-                "collection": target_item.get("collection") or target_item["name"],
-                "name": target_item["name"],
-                "number": target_item["number"],
-                "model": target_item.get("model", "Original"),
-                "backdrop": target_item.get("backdrop", "Arctic"),
-                "symbol": target_item.get("symbol", "Star"),
-                "image_url": target_item["image_url"],
-                "stars_price": int(round(target_stars)),
-                "bought_at": datetime.now().isoformat()
-            }
-            get_user_inventory(user_id).insert(0, won_inv_item)
-            save_json(FILES["inventory"], inventory_data)
+            if not gift_already_exists(url=target_item.get("url", ""), slug=target_item.get("slug", ""), number=target_item.get("number")):
+                won_inv_item = {
+                    "inv_id": "inv_" + str(uuid.uuid4())[:8],
+                    "url": target_item["url"],
+                    "slug": target_item["slug"],
+                    "collection": target_item.get("collection") or target_item["name"],
+                    "name": target_item["name"],
+                    "number": target_item["number"],
+                    "model": target_item.get("model", "Original"),
+                    "backdrop": target_item.get("backdrop", "Arctic"),
+                    "symbol": target_item.get("symbol", "Star"),
+                    "image_url": target_item["image_url"],
+                    "stars_price": int(round(target_stars)),
+                    "from_upgrade": True,
+                    "bought_at": datetime.now().isoformat()
+                }
+                get_user_inventory(user_id).insert(0, won_inv_item)
+                save_json(FILES["inventory"], inventory_data)
 
         return web.json_response({
             "success": True,
@@ -1955,6 +2083,9 @@ async def handle_web_request(request: web.Request):
         meta = await fetch_nft_metadata_from_web(nft_link)
         if not meta:
             return web.json_response({"success": False, "error": "Неверный формат ссылки. Пример: t.me/nft/PlushPepe-120"}, headers=headers)
+
+        if gift_already_exists(url=meta.get("url", ""), slug=meta.get("slug", ""), number=meta.get("number")):
+            return web.json_response({"success": False, "error": "Этот подарок уже есть на маркете или в инвентаре"}, headers=headers)
 
         prices = calc_prices_from_stars(stars_price)
         item = {
@@ -1997,6 +2128,9 @@ async def handle_web_request(request: web.Request):
         meta = await fetch_nft_metadata_from_web(nft_link)
         if not meta:
             return web.json_response({"success": False, "error": "Неверная ссылка NFT. Пример: t.me/nft/PlushPepe-120"}, headers=headers)
+
+        if gift_already_exists(url=meta.get("url", ""), slug=meta.get("slug", ""), number=meta.get("number")):
+            return web.json_response({"success": False, "error": "Этот подарок уже есть на маркете или в инвентаре"}, headers=headers)
 
         inv_entry = {
             "inv_id": "inv_" + str(uuid.uuid4())[:8],
@@ -2051,7 +2185,7 @@ async def handle_web_request(request: web.Request):
             return web.json_response(res, headers=headers)
 
     # ------------------------------------------------------------
-    # ОТЗЫВЫ
+    # ОТЗЫВЫ И УДАЛЕНИЕ НА АДМИНКЕ
     # ------------------------------------------------------------
     elif endpoint == "/api/reviews":
         can_review = count_user_completed_deals(user_id, username) >= 1 or is_admin(user_id)
@@ -2121,7 +2255,7 @@ async def handle_web_request(request: web.Request):
         save_json(FILES["reviews"], reviews_data)
         return web.json_response({"success": True, "review": entry}, headers=headers)
 
-    elif endpoint == "/api/admin_ai_control":
+    elif endpoint in ("/api/admin_ai_control", "/api/admin_delete_review"):
         if not is_admin(user_id):
             return web.json_response({"success": False, "error": "Admin required"}, headers=headers)
         action = data.get("action")
@@ -2132,7 +2266,7 @@ async def handle_web_request(request: web.Request):
             entry = await generate_ai_review_entry()
             if not entry:
                 return web.json_response({"success": False, "error": "Не удалось сгенерировать отзыв"}, headers=headers)
-        elif action == "delete_review":
+        if endpoint == "/api/admin_delete_review" or action == "delete_review":
             rid = data.get("review_id")
             reviews_data["items"] = [r for r in reviews_data.get("items", []) if r.get("id") != rid]
             save_json(FILES["reviews"], reviews_data)
@@ -2145,7 +2279,7 @@ async def handle_web_request(request: web.Request):
         }, headers=headers)
 
     # ------------------------------------------------------------
-    # СДЕЛКИ (КОМИССИЯ 0%)
+    # СДЕЛКИ (КОМИССИЯ 0%, МИН. 100 STARS, БЕЗ СДЕЛКИ С СОБОЙ)
     # ------------------------------------------------------------
     elif endpoint == "/api/create_deal":
         product = (data.get("product") or "").strip()
@@ -2158,6 +2292,23 @@ async def handle_web_request(request: web.Request):
 
         if not all([user_id, product, currency, amount, partner]):
             return web.json_response({"success": False, "error": "Заполните все поля"}, headers=headers)
+
+        try:
+            amt_num = float(amount)
+        except (TypeError, ValueError):
+            return web.json_response({"success": False, "error": "Некорректная сумма"}, headers=headers)
+
+        if amt_num <= 0:
+            return web.json_response({"success": False, "error": "Сумма должна быть положительной"}, headers=headers)
+
+        creator_uname_clean = (username or "").replace("@", "").strip().lower()
+        partner_clean = partner.replace("@", "").strip().lower()
+        if partner_clean == str(user_id).strip().lower() or (creator_uname_clean and partner_clean == creator_uname_clean):
+            return web.json_response({"success": False, "error": "Нельзя создать сделку с самим собой"}, headers=headers)
+
+        stars_equiv = convert_currency_to_stars(amt_num, currency)
+        if stars_equiv < 100.0:
+            return web.json_response({"success": False, "error": "Минимальная сумма сделки — от 100 STARS (или эквивалент в другой валюте)"}, headers=headers)
 
         parsed_nft = None
         if category == "nft_gift":
@@ -2196,7 +2347,7 @@ async def handle_web_request(request: web.Request):
             "buyer_joined": buyer_joined,
             "product": product,
             "currency": currency,
-            "amount": float(amount),
+            "amount": amt_num,
             "category": category,
             "nft_link": nft_url,
             "nft_name": parsed_nft["name"] if parsed_nft else None,
@@ -2210,7 +2361,7 @@ async def handle_web_request(request: web.Request):
         try:
             share_text = (
                 f"Сделка #{deal_id} в {BOT_NAME}\n"
-                f"Товар: {product} ({amount} {currency})\n"
+                f"Товар: {product} ({amt_num} {currency})\n"
                 f"Войти в сделку: {link}"
             )
             share_url = f"https://t.me/share/url?url={quote(link)}&text={quote(share_text)}"
@@ -2227,7 +2378,7 @@ async def handle_web_request(request: web.Request):
                 int(user_id),
                 f'<b>Сделка <a href="{link}">#{deal_id}</a> создана</b>\n\n'
                 f"Товар: <b>{product}</b>\n"
-                f"Сумма: <b>{amount} {currency}</b>\n"
+                f"Сумма: <b>{amt_num} {currency}</b>\n"
                 f"Продавец: @{seller_username}\n"
                 f"Покупатель: @{buyer_username}\n"
                 f"{nft_line}\n"
@@ -2249,7 +2400,7 @@ async def handle_web_request(request: web.Request):
             f"Продавец: @{seller_username}\n"
             f"Покупатель: @{buyer_username}\n"
             f"Товар: <b>{product}</b>\n"
-            f"Сумма: <b>{amount} {currency}</b>"
+            f"Сумма: <b>{amt_num} {currency}</b>"
             f"{nft_admin_block}"
         )
 
