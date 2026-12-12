@@ -81,6 +81,10 @@ FILES = {
     "rekvisits": os.path.join(DATA_DIR, "rekvisits.json"),
     "chat_messages": os.path.join(DATA_DIR, "chat_messages.json"),
     "freeze": os.path.join(DATA_DIR, "freeze.json"),
+    "bans": os.path.join(DATA_DIR, "bans.json"),
+    "users_meta": os.path.join(DATA_DIR, "users_meta.json"),
+    "logs": os.path.join(DATA_DIR, "logs.json"),
+    "funpay": os.path.join(DATA_DIR, "funpay_accounts.json"),
     "welcome_media": os.path.join(DATA_DIR, "welcome_media.json"),
     "reviews": os.path.join(DATA_DIR, "reviews.json"),
     "ai_state": os.path.join(DATA_DIR, "ai_state.json"),
@@ -120,12 +124,18 @@ def save_json(filepath: str, data):
 deals = load_json(FILES["deals"], {})
 admins = load_json(FILES["admins"], {})
 balance = load_json(FILES["balance"], {})
-withdraw_requests = load_json(FILES["withdraw"], {})
+withdraw_requests = load_json(FILES["withdraw"], {"items": []})
+if isinstance(withdraw_requests, list):
+    withdraw_requests = {"items": withdraw_requests}
 user_language = load_json(FILES["user_language"], {})
 stats = load_json(FILES["stats"], {})
 rekvisits = load_json(FILES["rekvisits"], {})
 chat_messages = load_json(FILES["chat_messages"], {})
 freeze_data = load_json(FILES["freeze"], {})
+bans_data = load_json(FILES["bans"], {})
+users_meta = load_json(FILES["users_meta"], {})
+logs_data = load_json(FILES["logs"], {"items": []})
+funpay_data = load_json(FILES["funpay"], {"items": [], "updated_at": None})
 welcome_media = load_json(FILES["welcome_media"], {})
 reviews_data = load_json(FILES["reviews"], {"items": []})
 market_data = load_json(FILES["market"], {"items": []})
@@ -161,6 +171,10 @@ def flush_all_data():
     save_json(FILES["stats"], stats)
     save_json(FILES["chat_messages"], chat_messages)
     save_json(FILES["freeze"], freeze_data)
+    save_json(FILES["bans"], bans_data)
+    save_json(FILES["users_meta"], users_meta)
+    save_json(FILES["logs"], logs_data)
+    save_json(FILES["funpay"], funpay_data)
     save_json(FILES["welcome_media"], welcome_media)
     save_json(FILES["reviews"], reviews_data)
     save_json(FILES["market"], market_data)
@@ -170,6 +184,47 @@ def flush_all_data():
     save_json(FILES["ai_state"], ai_state)
 
 atexit.register(flush_all_data)
+
+def add_system_log(event_type: str, text: str, user_id: int | str | None = None):
+    entry = {
+        "id": "log_" + str(uuid.uuid4())[:8],
+        "type": event_type,
+        "user_id": str(user_id) if user_id else "",
+        "text": text,
+        "timestamp": datetime.now().isoformat()
+    }
+    logs_data.setdefault("items", []).insert(0, entry)
+    logs_data["items"] = logs_data["items"][:300]
+    save_json(FILES["logs"], logs_data)
+
+def track_user(user_id: int | str | None, username: str = "", full_name: str = ""):
+    if not user_id:
+        return
+    uid = str(user_id)
+    now_iso = datetime.now().isoformat()
+    meta = users_meta.get(uid, {})
+    is_new = not bool(meta)
+    if username:
+        meta["username"] = username.replace("@", "").strip()
+    if full_name:
+        meta["full_name"] = full_name.strip()
+    meta.setdefault("created_at", now_iso)
+    meta["last_seen"] = now_iso
+    users_meta[uid] = meta
+    save_json(FILES["users_meta"], users_meta)
+    if is_new:
+        add_system_log("NEW_USER", f"Новый пользователь @{meta.get('username') or uid} ({meta.get('full_name') or 'Без имени'})", uid)
+
+def is_user_banned(user_id: int | str | None) -> dict | None:
+    if not user_id:
+        return None
+    uid = str(user_id)
+    if is_admin(uid):
+        return None
+    b = bans_data.get(uid)
+    if b and b.get("banned"):
+        return b
+    return None
 
 # ============================================================
 # 3. КУРСЫ ВАЛЮТ (1 STAR = 1.4 RUB, АВТОКУРС TON И UAH)
@@ -192,6 +247,10 @@ def calc_prices_from_stars(stars_amount: float) -> dict:
         "TON": ton_val,
         "UAH": uah_val
     }
+
+def calc_prices_from_rub(rub_amount: float) -> dict:
+    stars_val = max(1, int(round(float(rub_amount) / 1.4)))
+    return calc_prices_from_stars(stars_val)
 
 def convert_currency_to_stars(amount: float, currency: str) -> float:
     curr = currency.upper()
@@ -333,9 +392,39 @@ def seed_initial_reviews():
 seed_initial_reviews()
 
 # ============================================================
-# 5. ПАРСЕР TELEGRAM STAR GIFTS
+# 5. ПАРСЕР TELEGRAM STAR GIFTS (С СЕССИЕЙ И БЕЗ СЕССИИ)
 # ============================================================
 NFT_LINK_REGEX = re.compile(r"^(?:https?://)?(?:www\.)?t\.me/nft/([A-Za-z0-9_-]+)-(\d+)/?$", re.IGNORECASE)
+
+PUBLIC_NFT_COLLECTIONS = [
+    ("PlushPepe", 2600, 1, 2800),
+    ("DurovsCap", 1850, 1, 4500),
+    ("PreciousPeach", 1450, 1, 3200),
+    ("AstralShard", 980, 1, 5000),
+    ("ScaredCat", 740, 1, 8000),
+    ("KissedFrog", 650, 1, 9000),
+    ("DiamondRing", 890, 1, 12000),
+    ("VintageCigar", 620, 1, 15000),
+    ("MagicPotion", 540, 1, 14000),
+    ("SwissWatch", 920, 1, 10000),
+    ("LootBag", 810, 1, 11000),
+    ("IonGem", 950, 1, 8500),
+    ("MiniOscar", 710, 1, 13000),
+    ("GenieLamp", 640, 1, 12000),
+    ("PerfumeBottle", 430, 1, 18000),
+    ("EternalRose", 410, 1, 20000),
+    ("SignetRing", 570, 1, 16000),
+    ("ToyBear", 490, 1, 19000),
+    ("CrystalBall", 480, 1, 17000),
+    ("SharpTongue", 470, 1, 15000),
+    ("SkullFlower", 350, 1, 22000),
+    ("MadPumpkin", 370, 1, 21000),
+    ("EvilEye", 320, 1, 24000),
+    ("BerryBox", 295, 1, 25000),
+    ("JellyBunny", 280, 1, 26000),
+    ("HomemadeCake", 245, 1, 28000),
+    ("LolPop", 220, 1, 30000),
+]
 
 def parse_nft_link(raw_link: str | None) -> dict | None:
     if not raw_link:
@@ -386,7 +475,7 @@ def clean_fragment_slug(raw_slug: str, fallback_title: str = "") -> str:
         s = re.sub(r"[^A-Za-z0-9]", "", str(fallback_title)).lower()
     return s or "gift"
 
-async def fetch_nft_metadata_from_web(raw_link: str) -> dict | None:
+async def fetch_nft_metadata_from_web(raw_link: str, strict_exists: bool = False) -> dict | None:
     parsed = parse_nft_link(raw_link)
     if not parsed:
         return None
@@ -399,6 +488,7 @@ async def fetch_nft_metadata_from_web(raw_link: str) -> dict | None:
     backdrop_name = "Arctic Blue"
     symbol_name = "Snowflake"
     real_title = parsed["name"]
+    found_real_page = False
 
     try:
         async with ClientSession() as session:
@@ -411,19 +501,23 @@ async def fetch_nft_metadata_from_web(raw_link: str) -> dict | None:
                     m_og = re.search(r'property="og:image"\s+content="([^"]+)"', html)
                     m_tit = re.search(r'property="og:title"\s+content="([^"]+)"', html)
                     if m_mod:
-                        model_name = m_mod.group(1).strip()
+                        model_name = re.sub(r"\s*\d+(?:\.\d+)?%\s*$", "", m_mod.group(1)).strip()
+                        found_real_page = True
                     if m_bg:
-                        backdrop_name = m_bg.group(1).strip()
+                        backdrop_name = re.sub(r"\s*\d+(?:\.\d+)?%\s*$", "", m_bg.group(1)).strip()
                     if m_sym:
-                        symbol_name = m_sym.group(1).strip()
+                        symbol_name = re.sub(r"\s*\d+(?:\.\d+)?%\s*$", "", m_sym.group(1)).strip()
                     if m_og:
                         base_img = m_og.group(1).strip()
                     if m_tit:
                         t_clean = re.sub(r"\s*#\d+.*$", "", m_tit.group(1)).strip()
-                        if t_clean:
+                        if t_clean and "Telegram" not in t_clean:
                             real_title = t_clean
     except Exception:
         pass
+
+    if strict_exists and not found_real_page:
+        return None
 
     return {
         "url": parsed["url"],
@@ -434,6 +528,84 @@ async def fetch_nft_metadata_from_web(raw_link: str) -> dict | None:
         "backdrop": backdrop_name,
         "symbol": symbol_name,
         "image_url": base_img
+    }
+
+async def parse_public_nft_market_no_session(target_new_items: int = 36) -> dict:
+    """
+    Парсер подарков БЕЗ StringSession: сканирует публичные NFT-страницы t.me/nft/...
+    по реальным коллекциям и диапазонам номеров, вытаскивая существующие модели, фоны и фото.
+    """
+    existing_urls = {item.get("url") for item in market_data.get("items", [])}
+    used_prices = {int(item.get("stars_price", 0)) for item in market_data.get("items", [])}
+    added_count = 0
+    checked_count = 0
+    models_set = set()
+
+    candidates = []
+    cols = PUBLIC_NFT_COLLECTIONS[:]
+    random.shuffle(cols)
+    for col_slug, base_price, min_n, max_n in cols:
+        for _ in range(4):
+            num = random.randint(min_n, max_n)
+            url = f"https://t.me/nft/{col_slug}-{num}"
+            if url not in existing_urls:
+                candidates.append((url, base_price))
+
+    sem = asyncio.Semaphore(10)
+
+    async def probe_one(url_price):
+        url, base_price = url_price
+        async with sem:
+            meta = await fetch_nft_metadata_from_web(url, strict_exists=True)
+            return meta, base_price
+
+    results = await asyncio.gather(*(probe_one(c) for c in candidates[:120]), return_exceptions=True)
+
+    for res in results:
+        checked_count += 1
+        if isinstance(res, Exception) or not res or not res[0]:
+            continue
+        meta, base_price = res
+        if meta["url"] in existing_urls:
+            continue
+        stars_val = generate_unique_random_stars(base_price, used_prices)
+        prices = calc_prices_from_stars(stars_val)
+        models_set.add(meta["model"])
+
+        item = {
+            "id": "pub_" + str(uuid.uuid4())[:8],
+            "url": meta["url"],
+            "slug": meta["slug"],
+            "collection": meta["name"],
+            "name": meta["name"],
+            "number": meta["number"],
+            "model": meta["model"],
+            "backdrop": meta["backdrop"],
+            "symbol": meta["symbol"],
+            "image_url": meta["image_url"],
+            "stars_price": stars_val,
+            "prices": prices,
+            "seller_id": None,
+            "source": "public_web",
+            "created_at": datetime.now().isoformat()
+        }
+        market_data.setdefault("items", []).insert(0, item)
+        existing_urls.add(meta["url"])
+        added_count += 1
+        if added_count >= target_new_items:
+            break
+
+    if added_count > 0:
+        random.shuffle(market_data["items"])
+        save_json(FILES["market"], market_data)
+        add_system_log("PARSE_PUBLIC", f"Бессессионный парсинг NFT: добавлено {added_count} лотов (проверено {checked_count})")
+
+    return {
+        "success": True,
+        "added": added_count,
+        "checked": checked_count,
+        "models": len(models_set),
+        "total": len(market_data.get("items", []))
     }
 
 async def parse_telegram_star_market_via_session(limit_per_gift: int = 100) -> dict:
@@ -592,6 +764,8 @@ async def telegram_market_auto_loop():
         try:
             if telethon_cfg.get("auto_parse") and telethon_cfg.get("string_session"):
                 await parse_telegram_star_market_via_session(limit_per_gift=30)
+            elif len(market_data.get("items", [])) < 30:
+                await parse_public_nft_market_no_session(target_new_items=24)
         except asyncio.CancelledError:
             break
         except Exception:
@@ -600,6 +774,125 @@ async def telegram_market_auto_loop():
             await asyncio.sleep(1200)
         except asyncio.CancelledError:
             break
+
+# ============================================================
+# 5.1 ПАРСЕР ИГРОВЫХ АККАУНТОВ С FUNPAY
+# ============================================================
+FUNPAY_CATALOGS = {
+    "standoff2": {
+        "game": "Standoff 2",
+        "url": "https://funpay.com/lots/487/",
+        "fallback": [
+            ("Аккаунт Standoff 2 | Butterfly Legacy + 1200 Gold | Полная перепривязка", 1450),
+            ("Standoff 2 | Karambit Gold + Arcana сеты | 65 уровень | Без привязок", 2390),
+            ("Аккаунт SO2 | M9 Bayonet Dragon Glass + 450G | Личный с почтой", 1890),
+            ("Standoff 2 | Ветеран 2021 + Kunai Bone + 800 Gold | Гарантия", 990),
+        ]
+    },
+    "brawlstars": {
+        "game": "Brawl Stars",
+        "url": "https://funpay.com/lots/435/",
+        "fallback": [
+            ("Brawl Stars | 48 500 кубков | 82/86 бойцов | 14 гиперзарядов | Supercell ID", 1650),
+            ("Аккаунт Brawl Stars | Все легендарные + Меха Мортис + 35k кубков", 1190),
+            ("Brawl Stars | 62 000 кубков | Мастер ранг | 45 редких скинов | Почта", 2790),
+            ("Brawl Stars | Стартовый топ: 22k кубков + Леон, Ворон, Спайк, Кэндзи", 690),
+        ]
+    },
+    "roblox": {
+        "game": "Roblox",
+        "url": "https://funpay.com/lots/344/",
+        "fallback": [
+            ("Roblox | Blox Fruits Max LVL + Kitsune + Leopard + 25M Beli | Без почты", 890),
+            ("Аккаунт Roblox | Korblox Deathspeaker + богатый инвентарь + 1400 Robux", 3490),
+            ("Roblox | Adopt Me! Neon Shadow Dragon + Fly/Ride петы | Личный", 2150),
+            ("Roblox | MM2 (Murder Mystery 2) Harbinger Set + Chroma ножи", 750),
+        ]
+    },
+    "fortnite": {
+        "game": "Fortnite",
+        "url": "https://funpay.com/lots/233/",
+        "fallback": [
+            ("Fortnite | 145 скинов | Travis Scott + Leviathan Axe | Полный доступ", 2490),
+            ("Аккаунт Fortnite | OG скины + 2800 V-Bucks + ПВЕ Фарм | Смена почты", 1790),
+            ("Fortnite | 95 скинов | Take The L + Черный Рыцарь + Кирки | Гарантия", 2950),
+            ("Fortnite | 60 скинов | Киберспорт сеты + 1500 V-Bucks | Чистый", 850),
+        ]
+    }
+}
+
+def clean_funpay_title(raw: str) -> str:
+    txt = re.sub(r"<[^>]+>", " ", raw or "")
+    txt = re.sub(r"[🔥⚡💎✅⭐✨💥🚀👑🎁❗‼️]+", "", txt)
+    txt = re.sub(r"\s+", " ", txt).strip()
+    txt = re.sub(r"!{2,}", "!", txt)
+    if len(txt) > 105:
+        txt = txt[:102].rstrip() + "..."
+    return txt
+
+async def refresh_funpay_accounts() -> dict:
+    parsed_items = []
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36",
+        "Accept-Language": "ru-RU,ru;q=0.9"
+    }
+    async with ClientSession(headers=headers) as session:
+        for game_key, info in FUNPAY_CATALOGS.items():
+            game_items = []
+            try:
+                async with session.get(info["url"], timeout=ClientTimeout(total=10)) as resp:
+                    if resp.status == 200:
+                        html_txt = await resp.text()
+                        blocks = re.findall(
+                            r'<a[^>]+href="https://funpay\.com/lots/offer\?id=(\d+)"[^>]*>(.*?)</a>',
+                            html_txt,
+                            re.S
+                        )
+                        for lot_id, inner in blocks:
+                            desc_m = re.search(r'class="tc-desc-text"[^>]*>(.*?)</div>', inner, re.S)
+                            price_m = re.search(r'class="tc-price"[^>]*data-s="([\d.]+)"', inner)
+                            if not desc_m or not price_m:
+                                continue
+                            clean_t = clean_funpay_title(desc_m.group(1))
+                            rub_p = float(price_m.group(1))
+                            if len(clean_t) < 12 or rub_p < 150 or rub_p > 35000:
+                                continue
+                            prices = calc_prices_from_rub(rub_p)
+                            game_items.append({
+                                "id": f"fp_{game_key}_{lot_id}",
+                                "game_key": game_key,
+                                "game": info["game"],
+                                "title": clean_t,
+                                "source_url": f"https://funpay.com/lots/offer?id={lot_id}",
+                                "rub_price": round(rub_p, 2),
+                                "prices": prices,
+                                "delivery": "Автовыдача / Смена данных"
+                            })
+                            if len(game_items) >= 8:
+                                break
+            except Exception:
+                pass
+
+            if not game_items:
+                for idx_fb, (fb_title, fb_rub) in enumerate(info["fallback"]):
+                    prices = calc_prices_from_rub(fb_rub)
+                    game_items.append({
+                        "id": f"fp_{game_key}_fb_{idx_fb}",
+                        "game_key": game_key,
+                        "game": info["game"],
+                        "title": fb_title,
+                        "source_url": info["url"],
+                        "rub_price": fb_rub,
+                        "prices": prices,
+                        "delivery": "Гарантия Hlad Ice + полная перепривязка"
+                    })
+
+            parsed_items.extend(game_items)
+
+    funpay_data["items"] = parsed_items
+    funpay_data["updated_at"] = datetime.now().isoformat()
+    save_json(FILES["funpay"], funpay_data)
+    return {"success": True, "count": len(parsed_items), "items": parsed_items}
 
 # ============================================================
 # 6. БАЗОВЫЕ ФУНКЦИИ ПОЛЬЗОВАТЕЛЕЙ, ИНВЕНТАРЯ И СДЕЛОК
@@ -906,7 +1199,7 @@ async def ai_reviews_background_loop():
         await asyncio.sleep(max(60, int(ai_state.get("interval_sec", AI_REVIEW_INTERVAL_SEC))))
 
 # ============================================================
-# 8. КЛАВИАТУРЫ И КОМАНДЫ БОТА
+# 8. КЛАВИАТУРЫ И КОМАНДЫ БОТА (ВКЛЮЧАЯ /P И /BAN)
 # ============================================================
 def main_menu_keyboard(user_id: int):
     lang = get_user_language(user_id) or "ru"
@@ -963,8 +1256,12 @@ def admin_panel_keyboard():
     ai_status = "Остановить ИИ-отзывы" if ai_state.get("enabled") else "Запустить ИИ-отзывы"
     return InlineKeyboardMarkup(inline_keyboard=[
         [
+            InlineKeyboardButton(text="Парсинг NFT без сессии", callback_data="admin_parse_public_nft"),
+            InlineKeyboardButton(text="Парсинг по сессии", callback_data="admin_parse_tg_market")
+        ],
+        [
             InlineKeyboardButton(text="Добавить StringSession", callback_data="admin_set_session"),
-            InlineKeyboardButton(text="Спарсить маркет ТГ", callback_data="admin_parse_tg_market")
+            InlineKeyboardButton(text="Обновить FunPay", callback_data="admin_parse_funpay")
         ],
         [
             InlineKeyboardButton(text=ai_status, callback_data="admin_toggle_ai"),
@@ -1029,6 +1326,137 @@ def get_welcome_text(user_id: int) -> str:
         f"• Официальный аккаунт приёма NFT и поддержка: @{ESCROW_ACCOUNT}"
     )
 
+# Быстрая команда создания сделки: /p @username сумма валюта ссылка_на_nft
+CURRENCY_SHORT_MAP = {
+    "s": "STARS",
+    "t": "TON",
+    "r": "RUB",
+    "u": "UAH"
+}
+
+@dp.message(Command("p"))
+async def cmd_quick_deal_p(message: types.Message):
+    uid = message.from_user.id
+    track_user(uid, message.from_user.username or "", message.from_user.full_name or "")
+    ban = is_user_banned(uid)
+    if ban:
+        await message.answer(f"<b>Ваш аккаунт заблокирован.</b>\nПричина: {ban.get('reason') or 'Нарушение правил'}")
+        return
+
+    parts = (message.text or "").split()
+    if len(parts) < 5:
+        await message.answer(
+            "<b>Быстрое создание сделки на NFT:</b>\n"
+            "<code>/p @username сумма валюта ссылка_на_nft</code>\n\n"
+            "Пример:\n"
+            "<code>/p @buyer 1500 s https://t.me/nft/PlushPepe-120</code>\n"
+            "Валюты по первой букве: <b>s</b> (STARS), <b>t</b> (TON), <b>r</b> (RUB), <b>u</b> (UAH)"
+        )
+        return
+
+    partner = parts[1].replace("@", "").strip()
+    try:
+        amt_num = float(parts[2].replace(",", "."))
+    except ValueError:
+        await message.answer("Некорректная сумма. Пример: <code>/p @buyer 1500 s t.me/nft/PlushPepe-120</code>")
+        return
+
+    curr_letter = parts[3].strip().lower()[:1]
+    currency = CURRENCY_SHORT_MAP.get(curr_letter)
+    if not currency:
+        await message.answer("Неверная валюта. Укажите первую букву: <b>s</b> (STARS), <b>t</b> (TON), <b>r</b> (RUB), <b>u</b> (UAH).")
+        return
+
+    raw_nft_link = parts[4].strip()
+    parsed_nft = parse_nft_link(raw_nft_link)
+    if not parsed_nft:
+        await message.answer("Неверный формат ссылки NFT. Пример: <code>https://t.me/nft/PlushPepe-120</code>")
+        return
+
+    creator_uname_clean = (message.from_user.username or "").replace("@", "").strip().lower()
+    if partner.lower() == str(uid).lower() or (creator_uname_clean and partner.lower() == creator_uname_clean):
+        await message.answer("Нельзя создать сделку с самим собой.")
+        return
+
+    if amt_num <= 0 or convert_currency_to_stars(amt_num, currency) < 100.0:
+        await message.answer("Минимальная сумма сделки — от 100 STARS (или эквивалент в другой валюте).")
+        return
+
+    meta = await fetch_nft_metadata_from_web(parsed_nft["url"])
+    gift_title = f"{(meta or parsed_nft)['name']} #{parsed_nft['number']}"
+
+    deal_id = str(uuid.uuid4())[:8]
+    link = f"https://t.me/{BOT_USERNAME}?start=deal_{deal_id}"
+    creator_uname = (message.from_user.username or str(uid)).lower()
+
+    deals[deal_id] = {
+        "deal_id": deal_id,
+        "creator_role": "seller",
+        "seller_id": uid,
+        "seller_username": creator_uname,
+        "buyer_id": None,
+        "buyer_username": partner.lower(),
+        "seller_joined": True,
+        "buyer_joined": False,
+        "product": gift_title,
+        "currency": currency,
+        "amount": amt_num,
+        "category": "nft_gift",
+        "nft_link": parsed_nft["url"],
+        "nft_name": (meta or parsed_nft)["name"],
+        "nft_number": parsed_nft["number"],
+        "status": "waiting_payment",
+        "created_at": datetime.now().isoformat(),
+        "completed_at": None
+    }
+    save_json(FILES["deals"], deals)
+    add_system_log("DEAL_CREATED", f"Быстрая сделка /p #{deal_id}: {gift_title} за {amt_num} {currency}", uid)
+
+    share_text = f"Сделка #{deal_id} в {BOT_NAME}\nNFT: {gift_title} ({amt_num} {currency})\nВойти в сделку: {link}"
+    share_url = f"https://t.me/share/url?url={quote(link)}&text={quote(share_text)}"
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="Переслать ссылку покупателю", url=share_url)],
+        [InlineKeyboardButton(text="Открыть сделку", web_app=WebAppInfo(url=build_webapp_url(uid, page="deals", deal_id=deal_id)))]
+    ])
+    await message.answer(
+        f'<b>Сделка <a href="{link}">#{deal_id}</a> создана!</b>\n\n'
+        f'NFT: <a href="{parsed_nft["url"]}"><b>{gift_title}</b></a>\n'
+        f"Сумма: <b>{amt_num} {currency}</b>\n"
+        f"Покупатель: @{partner.lower()}\n\n"
+        f"Передайте ссылку покупателю:\n<code>{link}</code>",
+        reply_markup=kb,
+        disable_web_page_preview=True
+    )
+
+@dp.message(Command("ban"))
+async def cmd_ban_user(message: types.Message):
+    if not is_admin(message.from_user.id):
+        return
+    args = (message.text or "").split(maxsplit=2)
+    if len(args) < 2:
+        await message.answer("Использование: <code>/ban [user_id] [причина]</code>")
+        return
+    tid = args[1].strip()
+    reason = args[2].strip() if len(args) > 2 else "Нарушение правил сервиса"
+    bans_data[tid] = {"banned": True, "reason": reason, "at": datetime.now().isoformat()}
+    save_json(FILES["bans"], bans_data)
+    add_system_log("BAN", f"Пользователь {tid} заблокирован: {reason}", message.from_user.id)
+    await message.answer(f"Пользователь <code>{tid}</code> полностью заблокирован.\nПричина: <b>{reason}</b>")
+
+@dp.message(Command("unban"))
+async def cmd_unban_user(message: types.Message):
+    if not is_admin(message.from_user.id):
+        return
+    args = (message.text or "").split()
+    if len(args) < 2:
+        await message.answer("Использование: <code>/unban [user_id]</code>")
+        return
+    tid = args[1].strip()
+    bans_data.pop(tid, None)
+    save_json(FILES["bans"], bans_data)
+    add_system_log("UNBAN", f"Пользователь {tid} разблокирован", message.from_user.id)
+    await message.answer(f"Пользователь <code>{tid}</code> разблокирован.")
+
 # ============================================================
 # 9. НАСТРОЙКА STRING SESSION В БОТЕ
 # ============================================================
@@ -1088,6 +1516,31 @@ async def admin_clear_session(callback: types.CallbackQuery, state: FSMContext):
     await state.clear()
     await callback.message.edit_text("Сессия удалена.", reply_markup=admin_panel_keyboard())
     await callback.answer()
+
+@dp.callback_query(lambda c: c.data == "admin_parse_public_nft")
+async def admin_parse_public_nft_btn(callback: types.CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        return
+    await callback.answer("Запущен бессессионный парсинг NFT...")
+    res = await parse_public_nft_market_no_session(target_new_items=36)
+    await callback.message.edit_text(
+        f"<b>Бессессионный парсинг завершён!</b>\n"
+        f"Проверено карточек: <b>{res.get('checked', 0)}</b> | Добавлено NFT: <b>{res.get('added', 0)}</b>\n"
+        f"Всего в маркете: <b>{res.get('total', 0)}</b>\n\n" + get_admin_dashboard_text(),
+        reply_markup=admin_panel_keyboard()
+    )
+
+@dp.callback_query(lambda c: c.data == "admin_parse_funpay")
+async def admin_parse_funpay_btn(callback: types.CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        return
+    await callback.answer("Обновляю игровые аккаунты с FunPay...")
+    res = await refresh_funpay_accounts()
+    await callback.message.edit_text(
+        f"<b>Каталог FunPay обновлён!</b>\nЗагружено игровых аккаунтов: <b>{res.get('count', 0)}</b>\n\n"
+        + get_admin_dashboard_text(),
+        reply_markup=admin_panel_keyboard()
+    )
 
 @dp.callback_query(lambda c: c.data == "admin_parse_tg_market")
 async def admin_parse_tg_market_btn(callback: types.CallbackQuery):
@@ -1194,18 +1647,28 @@ async def cmd_work(message: types.Message):
 
 @dp.message(Command("start"))
 async def cmd_start(message: types.Message):
-    get_balance(message.from_user.id)
+    uid = message.from_user.id
+    track_user(uid, message.from_user.username or "", message.from_user.full_name or "")
+    ban = is_user_banned(uid)
+    if ban:
+        await message.answer(
+            f"<b>Доступ к {BOT_NAME} заблокирован.</b>\n"
+            f"Причина: <b>{ban.get('reason') or 'Нарушение правил'}</b>"
+        )
+        return
+
+    get_balance(uid)
     if message.text and message.text.startswith("/start deal_"):
         deal_id = message.text.split("_", 1)[1].strip()
         await handle_deal_link(message, deal_id)
         return
 
-    lang = get_user_language(message.from_user.id)
+    lang = get_user_language(uid)
     if not lang:
         await message.answer("<b>Выберите язык / Choose your language:</b>", reply_markup=language_keyboard())
         return
 
-    await send_welcome_with_banner(message.chat.id, message.from_user.id)
+    await send_welcome_with_banner(message.chat.id, uid)
 
 @dp.callback_query(lambda c: c.data.startswith("set_lang_"))
 async def set_language(callback: types.CallbackQuery):
@@ -1662,9 +2125,26 @@ async def handle_web_request(request: web.Request):
 
     user_id = data.get("user_id")
     username = (data.get("username") or "").replace("@", "").strip()
+    full_name = (data.get("full_name") or "").strip()
+
+    if user_id:
+        track_user(user_id, username, full_name)
+        ban_info = is_user_banned(user_id)
+        if ban_info and endpoint not in ("/api/get_language", "/api/set_language"):
+            return web.json_response({
+                "success": False,
+                "banned": True,
+                "ban_reason": ban_info.get("reason") or "Нарушение правил сервиса",
+                "error": "Аккаунт заблокирован"
+            }, headers=headers)
 
     if endpoint == "/api/get_language":
-        return web.json_response({"success": True, "lang": get_user_language(user_id) or "ru"}, headers=headers)
+        return web.json_response({
+            "success": True,
+            "lang": get_user_language(user_id) or "ru",
+            "banned": bool(is_user_banned(user_id)),
+            "ban_reason": (is_user_banned(user_id) or {}).get("reason", "")
+        }, headers=headers)
 
     elif endpoint == "/api/set_language":
         lang = data.get("lang", "ru")
@@ -1693,6 +2173,129 @@ async def handle_web_request(request: web.Request):
 
     elif endpoint == "/api/is_admin":
         return web.json_response({"success": True, "is_admin": is_admin(user_id)}, headers=headers)
+
+    # ------------------------------------------------------------
+    # ВЫВОД СРЕДСТВ ИЗ КОШЕЛЬКА
+    # ------------------------------------------------------------
+    elif endpoint == "/api/withdraw_request":
+        if not user_id:
+            return web.json_response({"success": False, "error": "Требуется авторизация"}, headers=headers)
+        fr = freeze_data.get(str(user_id))
+        if fr and datetime.now().timestamp() * 1000 < fr.get("until", 0):
+            return web.json_response({"success": False, "error": f"Вывод заморожен: {fr.get('reason', '')}"}, headers=headers)
+
+        curr = (data.get("currency") or "TON").upper()
+        try:
+            amt = float(data.get("amount") or 0)
+        except (TypeError, ValueError):
+            amt = 0
+        requisites = (data.get("requisites") or "").strip()
+
+        if amt <= 0 or not requisites:
+            return web.json_response({"success": False, "error": "Укажите корректную сумму и реквизиты"}, headers=headers)
+
+        bal = get_balance(user_id)
+        if bal.get(curr.lower(), 0) < amt:
+            return web.json_response({"success": False, "error": f"Недостаточно {curr} на балансе"}, headers=headers)
+
+        bal[curr.lower()] = round(bal[curr.lower()] - amt, 4)
+        save_json(FILES["balance"], balance)
+
+        req_entry = {
+            "id": "wd_" + str(uuid.uuid4())[:8],
+            "user_id": str(user_id),
+            "username": username or str(user_id),
+            "amount": amt,
+            "currency": curr,
+            "requisites": requisites,
+            "status": "pending",
+            "created_at": datetime.now().isoformat()
+        }
+        withdraw_requests.setdefault("items", []).insert(0, req_entry)
+        save_json(FILES["withdraw"], withdraw_requests)
+        add_system_log("WITHDRAW", f"Заявка на вывод {amt} {curr} от @{username or user_id} ({requisites})", user_id)
+
+        await notify_admins(
+            f"<b>Новая заявка на вывод</b>\n\n"
+            f"Пользователь: @{username or user_id} (ID: <code>{user_id}</code>)\n"
+            f"Сумма: <b>{amt} {curr}</b>\n"
+            f"Реквизиты: <code>{requisites}</code>"
+        )
+        return web.json_response({"success": True, "request": req_entry}, headers=headers)
+
+    # ------------------------------------------------------------
+    # FUNPAY ИГРОВЫЕ АККАУНТЫ
+    # ------------------------------------------------------------
+    elif endpoint == "/api/funpay_accounts":
+        if not funpay_data.get("items"):
+            await refresh_funpay_accounts()
+        game_filter = (data.get("game") or "all").lower()
+        search_q = (data.get("search") or "").strip().lower()
+        items = funpay_data.get("items", [])
+        if game_filter and game_filter != "all":
+            items = [x for x in items if (x.get("game_key") or "").lower() == game_filter]
+        if search_q:
+            items = [x for x in items if search_q in (x.get("title") or "").lower() or search_q in (x.get("game") or "").lower()]
+        out = []
+        for x in items:
+            xc = x.copy()
+            xc["prices"] = calc_prices_from_rub(float(xc.get("rub_price") or 500))
+            out.append(xc)
+        return web.json_response({"success": True, "items": out, "updated_at": funpay_data.get("updated_at")}, headers=headers)
+
+    elif endpoint == "/api/funpay_buy":
+        if not user_id:
+            return web.json_response({"success": False, "error": "Требуется авторизация"}, headers=headers)
+        acc_id = data.get("account_id")
+        currency = (data.get("currency") or "RUB").upper()
+        all_accs = funpay_data.get("items", [])
+        target = next((x for x in all_accs if x.get("id") == acc_id), None)
+        if not target:
+            return web.json_response({"success": False, "error": "Аккаунт уже куплен или снят с продажи"}, headers=headers)
+
+        prices = calc_prices_from_rub(float(target.get("rub_price") or 500))
+        price = prices.get(currency)
+        if not price:
+            return web.json_response({"success": False, "error": "Неверная валюта"}, headers=headers)
+
+        bal = get_balance(user_id)
+        if bal.get(currency.lower(), 0) < price:
+            return web.json_response({"success": False, "error": f"Недостаточно {currency} на балансе"}, headers=headers)
+
+        bal[currency.lower()] = round(bal[currency.lower()] - price, 4)
+        save_json(FILES["balance"], balance)
+
+        deal_id = str(uuid.uuid4())[:8]
+        deals[deal_id] = {
+            "deal_id": deal_id,
+            "creator_role": "buyer",
+            "seller_id": 0,
+            "seller_username": "hlad_store",
+            "buyer_id": user_id,
+            "buyer_username": (username or str(user_id)).lower(),
+            "seller_joined": True,
+            "buyer_joined": True,
+            "product": f"[{target['game']}] {target['title']}",
+            "currency": currency,
+            "amount": price,
+            "category": "game_account",
+            "nft_link": None,
+            "status": "paid",
+            "created_at": datetime.now().isoformat(),
+            "completed_at": None
+        }
+        save_json(FILES["deals"], deals)
+        add_system_log("FUNPAY_BUY", f"Покупка аккаунта {target['game']} за {price} {currency}", user_id)
+
+        await notify_admins(
+            f"<b>Покупка игрового аккаунта (FunPay)</b>\n\n"
+            f"Покупатель: @{username or user_id} (ID: <code>{user_id}</code>)\n"
+            f"Игра: <b>{target['game']}</b>\n"
+            f"Лот: {target['title']}\n"
+            f"Оплачено: <b>{price} {currency}</b>\n"
+            f"Источник: {target.get('source_url', '')}"
+        )
+        return web.json_response({"success": True, "deal_id": deal_id}, headers=headers)
 
     # ------------------------------------------------------------
     # МАРКЕТ NFT
@@ -1736,6 +2339,7 @@ async def handle_web_request(request: web.Request):
                 if search_q in (x.get("name") or "").lower()
                 or search_q in str(x.get("number") or "")
                 or search_q in (x.get("model") or "").lower()
+                or search_q in (x.get("backdrop") or "").lower()
             ]
 
         if sort_by == "price_asc":
@@ -1825,6 +2429,7 @@ async def handle_web_request(request: web.Request):
         }
         get_user_inventory(user_id).insert(0, inv_entry)
         save_json(FILES["inventory"], inventory_data)
+        add_system_log("MARKET_BUY", f"Покупка {target_item['name']} #{target_item['number']} за {price} {currency}", user_id)
 
         await notify_admins(
             f"<b>Покупка на маркете</b>\n"
@@ -1975,7 +2580,7 @@ async def handle_web_request(request: web.Request):
         return web.json_response({"success": True, "item": mkt_item}, headers=headers)
 
     # ------------------------------------------------------------
-    # АПГРЕЙД (ШАНС ОТ 5% ДО 75%)
+    # АПГРЕЙД (ШАНС СТРОГО ОТ 5% ДО 75%)
     # ------------------------------------------------------------
     elif endpoint == "/api/upgrade_spin":
         if not user_id:
@@ -2019,7 +2624,7 @@ async def handle_web_request(request: web.Request):
         if chance < 5.0 or chance > 75.0:
             return web.json_response({
                 "success": False,
-                "error": f"Шанс апгрейда ({chance}%) должен быть в пределах от 5% до 75%"
+                "error": f"Шанс апгрейда ({chance}%) должен быть от 5% до 75% (нельзя выбрать подарок дешевле или почти равный вашей ставке)"
             }, headers=headers)
 
         if stake_type == "inventory":
@@ -2060,6 +2665,7 @@ async def handle_web_request(request: web.Request):
                 get_user_inventory(user_id).insert(0, won_inv_item)
                 save_json(FILES["inventory"], inventory_data)
 
+        add_system_log("UPGRADE", f"Апгрейд ({'WIN' if won else 'LOSE'}, шанс {chance}%): цель {target_item['name']}", user_id)
         return web.json_response({
             "success": True,
             "won": won,
@@ -2069,7 +2675,7 @@ async def handle_web_request(request: web.Request):
         }, headers=headers)
 
     # ------------------------------------------------------------
-    # АДМИН-УПРАВЛЕНИЕ МАРКЕТОМ И STRING SESSION
+    # АДМИН-УПРАВЛЕНИЕ МАРКЕТОМ, БАНАМИ, ВЫВОДАМИ И ПАРСЕРАМИ
     # ------------------------------------------------------------
     elif endpoint == "/api/admin_market_add":
         if not is_admin(user_id):
@@ -2183,6 +2789,44 @@ async def handle_web_request(request: web.Request):
         elif action == "parse_now":
             res = await parse_telegram_star_market_via_session(limit_per_gift=35)
             return web.json_response(res, headers=headers)
+        elif action == "parse_public":
+            res = await parse_public_nft_market_no_session(target_new_items=36)
+            return web.json_response(res, headers=headers)
+        elif action == "parse_funpay":
+            res = await refresh_funpay_accounts()
+            return web.json_response(res, headers=headers)
+
+    elif endpoint == "/api/admin_ban_user":
+        if not is_admin(user_id):
+            return web.json_response({"success": False, "error": "Admin required"}, headers=headers)
+        tid = str(data.get("target_user_id") or "").strip()
+        if not tid:
+            return web.json_response({"success": False, "error": "Укажите ID пользователя"}, headers=headers)
+        if data.get("unban"):
+            bans_data.pop(tid, None)
+            add_system_log("UNBAN", f"Пользователь {tid} разблокирован через админ-панель", user_id)
+        else:
+            reason = (data.get("reason") or "Нарушение правил сервиса").strip()
+            bans_data[tid] = {"banned": True, "reason": reason, "at": datetime.now().isoformat()}
+            add_system_log("BAN", f"Пользователь {tid} заблокирован: {reason}", user_id)
+        save_json(FILES["bans"], bans_data)
+        return web.json_response({"success": True}, headers=headers)
+
+    elif endpoint == "/api/admin_withdraw_action":
+        if not is_admin(user_id):
+            return web.json_response({"success": False, "error": "Admin required"}, headers=headers)
+        wid = data.get("withdraw_id")
+        act = data.get("action")
+        for w in withdraw_requests.get("items", []):
+            if w.get("id") == wid:
+                if act == "reject" and w.get("status") == "pending":
+                    add_balance(w["user_id"], w["currency"], float(w["amount"]))
+                    w["status"] = "rejected"
+                elif act == "approve":
+                    w["status"] = "paid"
+                save_json(FILES["withdraw"], withdraw_requests)
+                break
+        return web.json_response({"success": True}, headers=headers)
 
     # ------------------------------------------------------------
     # ОТЗЫВЫ И УДАЛЕНИЕ НА АДМИНКЕ
@@ -2253,6 +2897,7 @@ async def handle_web_request(request: web.Request):
         }
         reviews_data["items"].insert(0, entry)
         save_json(FILES["reviews"], reviews_data)
+        add_system_log("REVIEW", f"Новый отзыв ({rating}★) на {amount} {currency}", user_id)
         return web.json_response({"success": True, "review": entry}, headers=headers)
 
     elif endpoint in ("/api/admin_ai_control", "/api/admin_delete_review"):
@@ -2290,6 +2935,21 @@ async def handle_web_request(request: web.Request):
         category = data.get("category", "nft_gift")
         raw_nft_link = (data.get("nft_link") or "").strip()
 
+        parsed_nft = None
+        if category == "nft_gift":
+            parsed_nft = parse_nft_link(raw_nft_link)
+            if not parsed_nft:
+                return web.json_response({
+                    "success": False,
+                    "error": "Неверный формат ссылки NFT. Пример: t.me/nft/PlushPepe-120"
+                }, headers=headers)
+            if not product:
+                product = f"{parsed_nft['name']} #{parsed_nft['number']}"
+        elif raw_nft_link:
+            parsed_nft = parse_nft_link(raw_nft_link)
+            if not product and parsed_nft:
+                product = f"{parsed_nft['name']} #{parsed_nft['number']}"
+
         if not all([user_id, product, currency, amount, partner]):
             return web.json_response({"success": False, "error": "Заполните все поля"}, headers=headers)
 
@@ -2309,17 +2969,6 @@ async def handle_web_request(request: web.Request):
         stars_equiv = convert_currency_to_stars(amt_num, currency)
         if stars_equiv < 100.0:
             return web.json_response({"success": False, "error": "Минимальная сумма сделки — от 100 STARS (или эквивалент в другой валюте)"}, headers=headers)
-
-        parsed_nft = None
-        if category == "nft_gift":
-            parsed_nft = parse_nft_link(raw_nft_link)
-            if not parsed_nft:
-                return web.json_response({
-                    "success": False,
-                    "error": "Неверный формат ссылки NFT. Пример: t.me/nft/PlushPepe-120"
-                }, headers=headers)
-        elif raw_nft_link:
-            parsed_nft = parse_nft_link(raw_nft_link)
 
         nft_url = parsed_nft["url"] if parsed_nft else None
 
@@ -2357,6 +3006,7 @@ async def handle_web_request(request: web.Request):
             "completed_at": None
         }
         save_json(FILES["deals"], deals)
+        add_system_log("DEAL_CREATED", f"Сделка #{deal_id}: {product} за {amt_num} {currency}", user_id)
 
         try:
             share_text = (
@@ -2570,15 +3220,41 @@ async def handle_web_request(request: web.Request):
     elif endpoint == "/api/admin_panel_data":
         if not is_admin(user_id):
             return web.json_response({"success": False, "error": "Admin required"}, headers=headers)
+
+        all_uids = set(balance.keys()) | set(users_meta.keys()) | set(bans_data.keys()) | set(chat_messages.keys())
+        users_list = []
+        now_ms = datetime.now().timestamp() * 1000
+        for uid_k in all_uids:
+            meta = users_meta.get(uid_k, {})
+            fr = freeze_data.get(uid_k)
+            is_fr = bool(fr and now_ms < fr.get("until", 0))
+            users_list.append({
+                "user_id": uid_k,
+                "username": meta.get("username", ""),
+                "full_name": meta.get("full_name", ""),
+                "last_seen": meta.get("last_seen", ""),
+                "balance": get_balance(uid_k),
+                "banned": bool((bans_data.get(uid_k) or {}).get("banned")),
+                "ban_reason": (bans_data.get(uid_k) or {}).get("reason", ""),
+                "frozen": is_fr,
+                "freeze_reason": fr.get("reason", "") if is_fr else ""
+            })
+        users_list.sort(key=lambda u: u.get("last_seen", ""), reverse=True)
+
         return web.json_response({
             "success": True,
             "deals": list(reversed(list(deals.values())))[:50],
             "chats": chat_messages,
+            "users_meta": users_meta,
+            "users": users_list[:150],
+            "withdraws": withdraw_requests.get("items", [])[:60],
+            "logs": logs_data.get("items", [])[:120],
             "ai_enabled": bool(ai_state.get("enabled")),
             "last_model": ai_state.get("last_model"),
             "reviews": reviews_data.get("items", [])[:60],
             "market": market_data.get("items", [])[:80],
             "market_total": len(market_data.get("items", [])),
+            "funpay_total": len(funpay_data.get("items", [])),
             "session_connected": bool(telethon_cfg.get("string_session"))
         }, headers=headers)
 
@@ -2648,6 +3324,8 @@ async def start_web_server():
     print(f"Сервер {BOT_NAME} запущен на порту {PORT}")
 
 async def main():
+    if not funpay_data.get("items"):
+        asyncio.create_task(refresh_funpay_accounts())
     bg_tasks = [
         asyncio.create_task(rates_background_loop()),
         asyncio.create_task(auto_increment_stats()),
