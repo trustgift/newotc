@@ -47,8 +47,8 @@ DEFAULT_ADMINS = {
     int(x.strip()) for x in os.environ.get("ADMIN_IDS", "").split(",") if x.strip().isdigit()
 }
 BOT_USERNAME = os.environ.get("BOT_USERNAME", "")
-BOT_NAME = os.environ.get("BOT_NAME", " ")
-ESCROW_ACCOUNT = os.environ.get("ESCROW_ACCOUNT", "")
+BOT_NAME = os.environ.get("BOT_NAME", "Hlad Ice")
+ESCROW_ACCOUNT = os.environ.get("ESCROW_ACCOUNT", "Hladpriemka")
 MINI_APP_URL = os.environ.get("MINI_APP_URL", "")
 _raw_port = os.environ.get("PORT", "").strip()
 PORT = int(_raw_port) if _raw_port.isdigit() else 3000
@@ -78,7 +78,6 @@ FILES = {
     "withdraw": os.path.join(DATA_DIR, "withdraw_requests.json"),
     "user_language": os.path.join(DATA_DIR, "user_language.json"),
     "stats": os.path.join(DATA_DIR, "stats.json"),
-    "rekvisits": os.path.join(DATA_DIR, "rekvisits.json"),
     "chat_messages": os.path.join(DATA_DIR, "chat_messages.json"),
     "freeze": os.path.join(DATA_DIR, "freeze.json"),
     "bans": os.path.join(DATA_DIR, "bans.json"),
@@ -91,7 +90,7 @@ FILES = {
     "market": os.path.join(DATA_DIR, "market.json"),
     "inventory": os.path.join(DATA_DIR, "inventory.json"),
     "telethon_cfg": os.path.join(DATA_DIR, "telethon_cfg.json"),
-    "rates": os.path.join(DATA_DIR, "rates.json")
+    "rates": os.path.join(DATA_DIR, "rates.json"),
 }
 
 def load_json(filepath: str, default=None):
@@ -129,7 +128,6 @@ if isinstance(withdraw_requests, list):
     withdraw_requests = {"items": withdraw_requests}
 user_language = load_json(FILES["user_language"], {})
 stats = load_json(FILES["stats"], {})
-rekvisits = load_json(FILES["rekvisits"], {})
 chat_messages = load_json(FILES["chat_messages"], {})
 freeze_data = load_json(FILES["freeze"], {})
 bans_data = load_json(FILES["bans"], {})
@@ -146,20 +144,20 @@ telethon_cfg = load_json(FILES["telethon_cfg"], {
     "string_session": "",
     "auto_parse": False,
     "last_parse": None,
-    "parsed_total": 0
+    "parsed_total": 0,
 })
 rates_data = load_json(FILES["rates"], {
     "star_to_rub": 1.4,
     "ton_to_rub": 530.0,
     "uah_to_rub": 2.35,
-    "updated_at": None
+    "updated_at": None,
 })
 ai_state = load_json(FILES["ai_state"], {
     "enabled": False,
     "interval_sec": AI_REVIEW_INTERVAL_SEC,
     "last_model": None,
     "generated_count": 0,
-    "last_currencies": []
+    "last_currencies": [],
 })
 
 def flush_all_data():
@@ -191,7 +189,7 @@ def add_system_log(event_type: str, text: str, user_id: int | str | None = None)
         "type": event_type,
         "user_id": str(user_id) if user_id else "",
         "text": text,
-        "timestamp": datetime.now().isoformat()
+        "timestamp": datetime.now().isoformat(),
     }
     logs_data.setdefault("items", []).insert(0, entry)
     logs_data["items"] = logs_data["items"][:300]
@@ -214,6 +212,15 @@ def track_user(user_id: int | str | None, username: str = "", full_name: str = "
     save_json(FILES["users_meta"], users_meta)
     if is_new:
         add_system_log("NEW_USER", f"Новый пользователь @{meta.get('username') or uid} ({meta.get('full_name') or 'Без имени'})", uid)
+
+def is_admin(user_id: int | str | None) -> bool:
+    if not user_id:
+        return False
+    try:
+        uid = int(user_id)
+    except ValueError:
+        return False
+    return uid in DEFAULT_ADMINS or str(uid) in admins
 
 def is_user_banned(user_id: int | str | None) -> dict | None:
     if not user_id:
@@ -245,7 +252,7 @@ def calc_prices_from_stars(stars_amount: float) -> dict:
         "STARS": stars_val,
         "RUB": rub_val,
         "TON": ton_val,
-        "UAH": uah_val
+        "UAH": uah_val,
     }
 
 def calc_prices_from_rub(rub_amount: float) -> dict:
@@ -272,7 +279,7 @@ async def update_live_exchange_rates():
             ton_usd = 5.4
             async with session.get(
                 "https://api.coingecko.com/api/v3/simple/price?ids=the-open-network&vs_currencies=usd",
-                timeout=ClientTimeout(total=10)
+                timeout=ClientTimeout(total=10),
             ) as r1:
                 if r1.status == 200:
                     d1 = await r1.json()
@@ -326,7 +333,7 @@ def seed_initial_reviews():
         "подарок передал на приемку деньги пришли моментально спс @{bot}",
         "уже третий раз меняю гифты через @{bot} ни разу не подвел",
         "брал редкий подарок боялся скама но через @{bot} все гладко",
-        "продал гифт за тон через @{bot} все супер"
+        "продал гифт за тон через @{bot} все супер",
     ]
     templates_no_bot = [
         "все четко гифт уже на акке",
@@ -338,13 +345,13 @@ def seed_initial_reviews():
         "сделка прошла ровно советую",
         "удобный кошелек и быстрый обмен",
         "купил нфт подарок все супер",
-        "проверенный сервис уже не первый раз меняю"
+        "проверенный сервис уже не первый раз меняю",
     ]
     categories = [
         ("nft_gift", "NFT / Telegram Gift"),
         ("nft_gift", "NFT / Telegram Gift"),
         ("game_account", "Игровой аккаунт"),
-        ("other", "Цифровой товар")
+        ("other", "Цифровой товар"),
     ]
     currencies = ["TON", "STARS", "RUB", "UAH"]
     now = datetime.now()
@@ -365,7 +372,7 @@ def seed_initial_reviews():
 
         cat_code, cat_label = rng.choice(categories)
         rating = rng.choices([5, 4], weights=[89, 11], k=1)[0]
-        if rng.random() < 0.65:
+        if rng.random() < 0.65 and BOT_USERNAME:
             txt = rng.choice(templates_with_bot).format(bot=BOT_USERNAME)
         else:
             txt = rng.choice(templates_no_bot)
@@ -381,7 +388,7 @@ def seed_initial_reviews():
             "amount": amount,
             "text": txt.strip(),
             "date": dt.isoformat(),
-            "source": "verified"
+            "source": "verified",
         })
 
     combined = reviews_data["items"] + generated
@@ -527,14 +534,10 @@ async def fetch_nft_metadata_from_web(raw_link: str, strict_exists: bool = False
         "model": model_name,
         "backdrop": backdrop_name,
         "symbol": symbol_name,
-        "image_url": base_img
+        "image_url": base_img,
     }
 
 async def parse_public_nft_market_no_session(target_new_items: int = 36) -> dict:
-    """
-    Парсер подарков БЕЗ StringSession: сканирует публичные NFT-страницы t.me/nft/...
-    по реальным коллекциям и диапазонам номеров, вытаскивая существующие модели, фоны и фото.
-    """
     existing_urls = {item.get("url") for item in market_data.get("items", [])}
     used_prices = {int(item.get("stars_price", 0)) for item in market_data.get("items", [])}
     added_count = 0
@@ -587,7 +590,7 @@ async def parse_public_nft_market_no_session(target_new_items: int = 36) -> dict
             "prices": prices,
             "seller_id": None,
             "source": "public_web",
-            "created_at": datetime.now().isoformat()
+            "created_at": datetime.now().isoformat(),
         }
         market_data.setdefault("items", []).insert(0, item)
         existing_urls.add(meta["url"])
@@ -605,11 +608,10 @@ async def parse_public_nft_market_no_session(target_new_items: int = 36) -> dict
         "added": added_count,
         "checked": checked_count,
         "models": len(models_set),
-        "total": len(market_data.get("items", []))
+        "total": len(market_data.get("items", [])),
     }
 
 async def parse_telegram_star_market_via_session(limit_per_gift: int = 100) -> dict:
-    """Парсит подарки напрямую с профиля аккаунта @GiftsToPortals через Telethon GetSavedStarGiftsRequest."""
     if not TELETHON_AVAILABLE:
         return {"success": False, "error": "Библиотека telethon не установлена. Выполните: pip install -U telethon"}
 
@@ -647,11 +649,7 @@ async def parse_telegram_star_market_via_session(limit_per_gift: int = 100) -> d
 
         offset = ""
         for _ in range(5):
-            saved_res = await client(get_saved_cls(
-                peer=peer,
-                offset=offset,
-                limit=limit_per_gift
-            ))
+            saved_res = await client(get_saved_cls(peer=peer, offset=offset, limit=limit_per_gift))
             gifts_entries = getattr(saved_res, "gifts", []) or []
             if not gifts_entries:
                 break
@@ -722,7 +720,7 @@ async def parse_telegram_star_market_via_session(limit_per_gift: int = 100) -> d
                     "prices": prices,
                     "seller_id": None,
                     "source": "gifts_to_portals",
-                    "created_at": datetime.now().isoformat()
+                    "created_at": datetime.now().isoformat(),
                 }
                 market_data.setdefault("items", []).insert(0, item)
                 existing_urls.add(url)
@@ -749,7 +747,7 @@ async def parse_telegram_star_market_via_session(limit_per_gift: int = 100) -> d
             "added": added_count,
             "models": models_found,
             "collections": seen_saved,
-            "total": len(market_data.get("items", []))
+            "total": len(market_data.get("items", [])),
         }
     except Exception as e:
         return {"success": False, "error": f"Ошибка парсинга @GiftsToPortals: {e}"}
@@ -787,7 +785,7 @@ FUNPAY_CATALOGS = {
             ("Standoff 2 | Karambit Gold + Arcana сеты | 65 уровень | Без привязок", 2390),
             ("Аккаунт SO2 | M9 Bayonet Dragon Glass + 450G | Личный с почтой", 1890),
             ("Standoff 2 | Ветеран 2021 + Kunai Bone + 800 Gold | Гарантия", 990),
-        ]
+        ],
     },
     "brawlstars": {
         "game": "Brawl Stars",
@@ -797,7 +795,7 @@ FUNPAY_CATALOGS = {
             ("Аккаунт Brawl Stars | Все легендарные + Меха Мортис + 35k кубков", 1190),
             ("Brawl Stars | 62 000 кубков | Мастер ранг | 45 редких скинов | Почта", 2790),
             ("Brawl Stars | Стартовый топ: 22k кубков + Леон, Ворон, Спайк, Кэндзи", 690),
-        ]
+        ],
     },
     "roblox": {
         "game": "Roblox",
@@ -807,7 +805,7 @@ FUNPAY_CATALOGS = {
             ("Аккаунт Roblox | Korblox Deathspeaker + богатый инвентарь + 1400 Robux", 3490),
             ("Roblox | Adopt Me! Neon Shadow Dragon + Fly/Ride петы | Личный", 2150),
             ("Roblox | MM2 (Murder Mystery 2) Harbinger Set + Chroma ножи", 750),
-        ]
+        ],
     },
     "fortnite": {
         "game": "Fortnite",
@@ -817,8 +815,8 @@ FUNPAY_CATALOGS = {
             ("Аккаунт Fortnite | OG скины + 2800 V-Bucks + ПВЕ Фарм | Смена почты", 1790),
             ("Fortnite | 95 скинов | Take The L + Черный Рыцарь + Кирки | Гарантия", 2950),
             ("Fortnite | 60 скинов | Киберспорт сеты + 1500 V-Bucks | Чистый", 850),
-        ]
-    }
+        ],
+    },
 }
 
 def clean_funpay_title(raw: str) -> str:
@@ -834,7 +832,7 @@ async def refresh_funpay_accounts() -> dict:
     parsed_items = []
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36",
-        "Accept-Language": "ru-RU,ru;q=0.9"
+        "Accept-Language": "ru-RU,ru;q=0.9",
     }
     async with ClientSession(headers=headers) as session:
         for game_key, info in FUNPAY_CATALOGS.items():
@@ -846,7 +844,7 @@ async def refresh_funpay_accounts() -> dict:
                         blocks = re.findall(
                             r'<a[^>]+href="https://funpay\.com/lots/offer\?id=(\d+)"[^>]*>(.*?)</a>',
                             html_txt,
-                            re.S
+                            re.S,
                         )
                         for lot_id, inner in blocks:
                             desc_m = re.search(r'class="tc-desc-text"[^>]*>(.*?)</div>', inner, re.S)
@@ -866,7 +864,7 @@ async def refresh_funpay_accounts() -> dict:
                                 "source_url": f"https://funpay.com/lots/offer?id={lot_id}",
                                 "rub_price": round(rub_p, 2),
                                 "prices": prices,
-                                "delivery": "Автовыдача / Смена данных"
+                                "delivery": "Автовыдача / Смена данных",
                             })
                             if len(game_items) >= 8:
                                 break
@@ -884,7 +882,7 @@ async def refresh_funpay_accounts() -> dict:
                         "source_url": info["url"],
                         "rub_price": fb_rub,
                         "prices": prices,
-                        "delivery": "Гарантия Hlad Ice + полная перепривязка"
+                        "delivery": "Гарантия Hlad Ice + полная перепривязка",
                     })
 
             parsed_items.extend(game_items)
@@ -897,15 +895,6 @@ async def refresh_funpay_accounts() -> dict:
 # ============================================================
 # 6. БАЗОВЫЕ ФУНКЦИИ ПОЛЬЗОВАТЕЛЕЙ, ИНВЕНТАРЯ И СДЕЛОК
 # ============================================================
-def is_admin(user_id: int | str | None) -> bool:
-    if not user_id:
-        return False
-    try:
-        uid = int(user_id)
-    except ValueError:
-        return False
-    return uid in DEFAULT_ADMINS or str(uid) in admins
-
 def get_balance(user_id: int | str):
     uid = str(user_id)
     if uid not in balance:
@@ -1027,7 +1016,7 @@ def get_user_verification_status(user_id: int | str, username: str = "") -> dict
         "rub": bal.get("rub", 0),
         "verified": bool(topup_pass and nft_deals_pass and account_pass),
         "escrow_account": ESCROW_ACCOUNT,
-        "user_id": uid_str
+        "user_id": uid_str,
     }
 
 async def notify_admins(text: str, reply_markup=None):
@@ -1056,13 +1045,13 @@ WRITING_STYLES = [
     "живой отзыв от обычного парня без тире и без оценок цифрами",
     "пишет простым языком как в чате телеграма без официоза",
     "сухой короткий отзыв по делу от трейдера",
-    "лаконичный отзыв на 1 строчку без смайликов"
+    "лаконичный отзыв на 1 строчку без смайликов",
 ]
 
 BANNED_AI_PHRASES = (
     "не могу", "выдуманный", "пример отзыва", "искусственный интеллект",
     "языковая модель", "как ии", "сгенерирован", "помогу оформить",
-    "первый раз продавал", "немного переживал", "без лишней суеты", "без лишней возни"
+    "первый раз продавал", "немного переживал", "без лишней суеты", "без лишней возни",
 )
 
 def pick_non_repeating_currency() -> str:
@@ -1130,7 +1119,7 @@ async def generate_ai_review_entry() -> dict | None:
     curr_choice = pick_non_repeating_currency()
     amount_val = generate_realistic_amount(curr_choice)
     cat_code, cat_label = random.choice([("nft_gift", "NFT / Telegram Gift"), ("game_account", "Игровой аккаунт"), ("other", "Цифровой товар")])
-    include_username = random.random() < 0.65
+    include_username = random.random() < 0.65 and bool(BOT_USERNAME)
 
     system_prompt = (
         "Ты пишешь короткий отзыв от живого человека в Telegram.\n"
@@ -1147,7 +1136,7 @@ async def generate_ai_review_entry() -> dict | None:
                 "model": model_id,
                 "messages": [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
                 "temperature": 1.05,
-                "max_tokens": 110
+                "max_tokens": 110,
             }
             try:
                 async with session.post(f"{AI_BASE_URL}/chat/completions", headers=headers, json=body, timeout=ClientTimeout(total=18)) as resp:
@@ -1177,7 +1166,7 @@ async def generate_ai_review_entry() -> dict | None:
                         "text": text,
                         "date": datetime.now().isoformat(),
                         "source": "ai",
-                        "model": model_id
+                        "model": model_id,
                     }
                     reviews_data["items"].insert(0, entry)
                     save_json(FILES["reviews"], reviews_data)
@@ -1208,21 +1197,21 @@ def main_menu_keyboard(user_id: int):
             [InlineKeyboardButton(text="Open Hlad Ice", web_app=WebAppInfo(url=build_webapp_url(user_id)))],
             [
                 InlineKeyboardButton(text="NFT Market", web_app=WebAppInfo(url=build_webapp_url(user_id, page="market"))),
-                InlineKeyboardButton(text="Upgrade", web_app=WebAppInfo(url=build_webapp_url(user_id, page="upgrade")))
+                InlineKeyboardButton(text="Upgrade", web_app=WebAppInfo(url=build_webapp_url(user_id, page="upgrade"))),
             ],
             [
                 InlineKeyboardButton(text="Sell (with Buyer)", web_app=WebAppInfo(url=build_webapp_url(user_id, page="create", role="seller"))),
-                InlineKeyboardButton(text="Buy (with Seller)", web_app=WebAppInfo(url=build_webapp_url(user_id, page="create", role="buyer")))
+                InlineKeyboardButton(text="Buy (with Seller)", web_app=WebAppInfo(url=build_webapp_url(user_id, page="create", role="buyer"))),
             ],
             [
                 InlineKeyboardButton(text="Inventory", web_app=WebAppInfo(url=build_webapp_url(user_id, page="inventory"))),
-                InlineKeyboardButton(text="Wallet", callback_data="menu_balance")
+                InlineKeyboardButton(text="Wallet", callback_data="menu_balance"),
             ],
             [
                 InlineKeyboardButton(text="My Deals", callback_data="menu_deals"),
-                InlineKeyboardButton(text="Support", url=f"https://t.me/{ESCROW_ACCOUNT}")
+                InlineKeyboardButton(text="Support", url=f"https://t.me/{ESCROW_ACCOUNT}"),
             ],
-            [InlineKeyboardButton(text="Language", callback_data="select_language")]
+            [InlineKeyboardButton(text="Language", callback_data="select_language")],
         ]
         if is_admin(user_id):
             rows.append([InlineKeyboardButton(text="Admin Panel", callback_data="menu_admin")])
@@ -1231,21 +1220,21 @@ def main_menu_keyboard(user_id: int):
             [InlineKeyboardButton(text="Открыть Hlad Ice", web_app=WebAppInfo(url=build_webapp_url(user_id)))],
             [
                 InlineKeyboardButton(text="Маркет NFT", web_app=WebAppInfo(url=build_webapp_url(user_id, page="market"))),
-                InlineKeyboardButton(text="Апгрейд", web_app=WebAppInfo(url=build_webapp_url(user_id, page="upgrade")))
+                InlineKeyboardButton(text="Апгрейд", web_app=WebAppInfo(url=build_webapp_url(user_id, page="upgrade"))),
             ],
             [
                 InlineKeyboardButton(text="Сделка с покупателем", web_app=WebAppInfo(url=build_webapp_url(user_id, page="create", role="seller"))),
-                InlineKeyboardButton(text="Сделка с продавцом", web_app=WebAppInfo(url=build_webapp_url(user_id, page="create", role="buyer")))
+                InlineKeyboardButton(text="Сделка с продавцом", web_app=WebAppInfo(url=build_webapp_url(user_id, page="create", role="buyer"))),
             ],
             [
                 InlineKeyboardButton(text="Инвентарь", web_app=WebAppInfo(url=build_webapp_url(user_id, page="inventory"))),
-                InlineKeyboardButton(text="Кошелёк", callback_data="menu_balance")
+                InlineKeyboardButton(text="Кошелёк", callback_data="menu_balance"),
             ],
             [
                 InlineKeyboardButton(text="Мои сделки", callback_data="menu_deals"),
-                InlineKeyboardButton(text="Поддержка", url=f"https://t.me/{ESCROW_ACCOUNT}")
+                InlineKeyboardButton(text="Поддержка", url=f"https://t.me/{ESCROW_ACCOUNT}"),
             ],
-            [InlineKeyboardButton(text="Язык / Language", callback_data="select_language")]
+            [InlineKeyboardButton(text="Язык / Language", callback_data="select_language")],
         ]
         if is_admin(user_id):
             rows.append([InlineKeyboardButton(text="Админ-панель", callback_data="menu_admin")])
@@ -1257,29 +1246,29 @@ def admin_panel_keyboard():
     return InlineKeyboardMarkup(inline_keyboard=[
         [
             InlineKeyboardButton(text="Парсинг NFT без сессии", callback_data="admin_parse_public_nft"),
-            InlineKeyboardButton(text="Парсинг по сессии", callback_data="admin_parse_tg_market")
+            InlineKeyboardButton(text="Парсинг по сессии", callback_data="admin_parse_tg_market"),
         ],
         [
             InlineKeyboardButton(text="Добавить StringSession", callback_data="admin_set_session"),
-            InlineKeyboardButton(text="Обновить FunPay", callback_data="admin_parse_funpay")
+            InlineKeyboardButton(text="Обновить FunPay", callback_data="admin_parse_funpay"),
         ],
         [
             InlineKeyboardButton(text=ai_status, callback_data="admin_toggle_ai"),
-            InlineKeyboardButton(text="Создать 1 отзыв ИИ", callback_data="admin_gen_one_review")
+            InlineKeyboardButton(text="Создать 1 отзыв ИИ", callback_data="admin_gen_one_review"),
         ],
         [
             InlineKeyboardButton(text="Начислить баланс", callback_data="admin_add_balance"),
-            InlineKeyboardButton(text="Статистика", callback_data="admin_stats")
+            InlineKeyboardButton(text="Статистика", callback_data="admin_stats"),
         ],
         [
             InlineKeyboardButton(text="Все сделки", callback_data="admin_all_deals"),
-            InlineKeyboardButton(text="Пользователи", callback_data="admin_users")
+            InlineKeyboardButton(text="Пользователи", callback_data="admin_users"),
         ],
         [
             InlineKeyboardButton(text="Баннер / Видео старта", callback_data="admin_welcome_media"),
-            InlineKeyboardButton(text="Чаты поддержки", callback_data="admin_tickets")
+            InlineKeyboardButton(text="Чаты поддержки", callback_data="admin_tickets"),
         ],
-        [InlineKeyboardButton(text="В главное меню", callback_data="back_to_main")]
+        [InlineKeyboardButton(text="В главное меню", callback_data="back_to_main")],
     ])
 
 def back_to_main_keyboard(user_id: int = 0):
@@ -1292,7 +1281,7 @@ def language_keyboard():
     return InlineKeyboardMarkup(inline_keyboard=[
         [
             InlineKeyboardButton(text="Русский", callback_data="set_lang_ru"),
-            InlineKeyboardButton(text="English", callback_data="set_lang_en")
+            InlineKeyboardButton(text="English", callback_data="set_lang_en"),
         ]
     ])
 
@@ -1300,12 +1289,12 @@ def currency_keyboard():
     return InlineKeyboardMarkup(inline_keyboard=[
         [
             InlineKeyboardButton(text="TON", callback_data="curr_TON"),
-            InlineKeyboardButton(text="STARS", callback_data="curr_STARS")
+            InlineKeyboardButton(text="STARS", callback_data="curr_STARS"),
         ],
         [
             InlineKeyboardButton(text="RUB", callback_data="curr_RUB"),
-            InlineKeyboardButton(text="UAH", callback_data="curr_UAH")
-        ]
+            InlineKeyboardButton(text="UAH", callback_data="curr_UAH"),
+        ],
     ])
 
 def get_welcome_text(user_id: int) -> str:
@@ -1326,12 +1315,11 @@ def get_welcome_text(user_id: int) -> str:
         f"• Официальный аккаунт приёма NFT и поддержка: @{ESCROW_ACCOUNT}"
     )
 
-# Быстрая команда создания сделки: /p @username сумма валюта ссылка_на_nft
 CURRENCY_SHORT_MAP = {
     "s": "STARS",
     "t": "TON",
     "r": "RUB",
-    "u": "UAH"
+    "u": "UAH",
 }
 
 @dp.message(Command("p"))
@@ -1407,7 +1395,7 @@ async def cmd_quick_deal_p(message: types.Message):
         "nft_number": parsed_nft["number"],
         "status": "waiting_payment",
         "created_at": datetime.now().isoformat(),
-        "completed_at": None
+        "completed_at": None,
     }
     save_json(FILES["deals"], deals)
     add_system_log("DEAL_CREATED", f"Быстрая сделка /p #{deal_id}: {gift_title} за {amt_num} {currency}", uid)
@@ -1416,7 +1404,7 @@ async def cmd_quick_deal_p(message: types.Message):
     share_url = f"https://t.me/share/url?url={quote(link)}&text={quote(share_text)}"
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="Переслать ссылку покупателю", url=share_url)],
-        [InlineKeyboardButton(text="Открыть сделку", web_app=WebAppInfo(url=build_webapp_url(uid, page="deals", deal_id=deal_id)))]
+        [InlineKeyboardButton(text="Открыть сделку", web_app=WebAppInfo(url=build_webapp_url(uid, page="deals", deal_id=deal_id)))],
     ])
     await message.answer(
         f'<b>Сделка <a href="{link}">#{deal_id}</a> создана!</b>\n\n'
@@ -1425,7 +1413,7 @@ async def cmd_quick_deal_p(message: types.Message):
         f"Покупатель: @{partner.lower()}\n\n"
         f"Передайте ссылку покупателю:\n<code>{link}</code>",
         reply_markup=kb,
-        disable_web_page_preview=True
+        disable_web_page_preview=True,
     )
 
 @dp.message(Command("ban"))
@@ -1474,8 +1462,8 @@ async def admin_set_session_prompt(callback: types.CallbackQuery, state: FSMCont
         f"Просто отправьте готовую строку <b>StringSession</b>:",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text="Удалить сессию", callback_data="admin_clear_session")],
-            [InlineKeyboardButton(text="Назад", callback_data="menu_admin")]
-        ])
+            [InlineKeyboardButton(text="Назад", callback_data="menu_admin")],
+        ]),
     )
     await state.set_state(SessionStates.waiting_session)
     await callback.answer()
@@ -1492,7 +1480,7 @@ async def admin_save_session_msg(message: types.Message, state: FSMContext):
     await state.clear()
     await message.answer(
         "<b>StringSession сохранена!</b> Запускаю парсинг моделей и подарков с маркета Telegram...",
-        reply_markup=admin_panel_keyboard()
+        reply_markup=admin_panel_keyboard(),
     )
     res = await parse_telegram_star_market_via_session(limit_per_gift=35)
     if res.get("success"):
@@ -1527,7 +1515,7 @@ async def admin_parse_public_nft_btn(callback: types.CallbackQuery):
         f"<b>Бессессионный парсинг завершён!</b>\n"
         f"Проверено карточек: <b>{res.get('checked', 0)}</b> | Добавлено NFT: <b>{res.get('added', 0)}</b>\n"
         f"Всего в маркете: <b>{res.get('total', 0)}</b>\n\n" + get_admin_dashboard_text(),
-        reply_markup=admin_panel_keyboard()
+        reply_markup=admin_panel_keyboard(),
     )
 
 @dp.callback_query(lambda c: c.data == "admin_parse_funpay")
@@ -1539,7 +1527,7 @@ async def admin_parse_funpay_btn(callback: types.CallbackQuery):
     await callback.message.edit_text(
         f"<b>Каталог FunPay обновлён!</b>\nЗагружено игровых аккаунтов: <b>{res.get('count', 0)}</b>\n\n"
         + get_admin_dashboard_text(),
-        reply_markup=admin_panel_keyboard()
+        reply_markup=admin_panel_keyboard(),
     )
 
 @dp.callback_query(lambda c: c.data == "admin_parse_tg_market")
@@ -1554,12 +1542,12 @@ async def admin_parse_tg_market_btn(callback: types.CallbackQuery):
             f"Моделей найдено: <b>{res.get('models', 0)}</b> | Добавлено лотов: <b>{res['added']}</b>\n"
             f"Всего в маркете: <b>{res['total']}</b>\n\n"
             + get_admin_dashboard_text(),
-            reply_markup=admin_panel_keyboard()
+            reply_markup=admin_panel_keyboard(),
         )
     else:
         await callback.message.edit_text(
             f"<b>Ошибка парсинга:</b> {res.get('error')}\n\n" + get_admin_dashboard_text(),
-            reply_markup=admin_panel_keyboard()
+            reply_markup=admin_panel_keyboard(),
         )
 
 # ============================================================
@@ -1577,8 +1565,8 @@ async def admin_welcome_media(callback: types.CallbackQuery, state: FSMContext):
         f"<b>Приветственный баннер</b>\n\nТекущий файл: {current}\n\nОтправьте <b>видео</b>, <b>GIF</b> или <b>фото</b>:",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text="Удалить баннер", callback_data="admin_clear_media")],
-            [InlineKeyboardButton(text="Назад", callback_data="menu_admin")]
-        ])
+            [InlineKeyboardButton(text="Назад", callback_data="menu_admin")],
+        ]),
     )
     await state.set_state(AdminMediaStates.waiting_media)
     await callback.answer()
@@ -1597,7 +1585,6 @@ async def admin_save_media(message: types.Message, state: FSMContext):
     else:
         await message.answer("Отправьте видео, GIF или фото.")
         return
-    global welcome_media
     welcome_media.update(media_data)
     save_json(FILES["welcome_media"], welcome_media)
     await message.answer(f"Баннер сохранён ({media_data['media']}).", reply_markup=admin_panel_keyboard())
@@ -1607,8 +1594,7 @@ async def admin_save_media(message: types.Message, state: FSMContext):
 async def admin_clear_media(callback: types.CallbackQuery, state: FSMContext):
     if not is_admin(callback.from_user.id):
         return
-    global welcome_media
-    welcome_media = {}
+    welcome_media.clear()
     save_json(FILES["welcome_media"], welcome_media)
     await callback.message.edit_text("Баннер удалён.", reply_markup=admin_panel_keyboard())
     await state.clear()
@@ -1642,7 +1628,7 @@ async def cmd_work(message: types.Message):
         add_balance(message.from_user.id, curr, 10000000)
     await message.answer(
         "<b>Тестовый баланс начислен:</b>\n10,000,000 TON / STARS / RUB / UAH",
-        reply_markup=back_to_main_keyboard(message.from_user.id)
+        reply_markup=back_to_main_keyboard(message.from_user.id),
     )
 
 @dp.message(Command("start"))
@@ -1753,7 +1739,7 @@ async def handle_deal_link(message: types.Message, deal_id: str):
                     f"Продавец @{uname or uid} зашёл в сделку <b>#{deal_id}</b>. Теперь вы можете оплатить сделку в приложении.",
                     reply_markup=InlineKeyboardMarkup(inline_keyboard=[
                         [InlineKeyboardButton(text="Перейти к оплате", web_app=WebAppInfo(url=build_webapp_url(deal["buyer_id"], page="deals", deal_id=deal_id)))]
-                    ])
+                    ]),
                 )
             except Exception:
                 pass
@@ -1786,7 +1772,7 @@ async def handle_deal_link(message: types.Message, deal_id: str):
 
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text=btn_label, web_app=WebAppInfo(url=build_webapp_url(uid, page="deals", deal_id=deal_id)))],
-        [InlineKeyboardButton(text="Main Menu" if lang == "en" else "В главное меню", callback_data="back_to_main")]
+        [InlineKeyboardButton(text="Main Menu" if lang == "en" else "В главное меню", callback_data="back_to_main")],
     ])
     await message.answer(text, reply_markup=kb, disable_web_page_preview=True)
 
@@ -1804,7 +1790,7 @@ async def menu_balance(callback: types.CallbackQuery):
     )
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="Open Wallet" if lang == "en" else "Открыть кошелёк", web_app=WebAppInfo(url=build_webapp_url(uid, page="balance")))],
-        [InlineKeyboardButton(text="Main Menu" if lang == "en" else "В главное меню", callback_data="back_to_main")]
+        [InlineKeyboardButton(text="Main Menu" if lang == "en" else "В главное меню", callback_data="back_to_main")],
     ])
     if callback.message.caption is not None:
         await callback.message.delete()
@@ -1834,7 +1820,7 @@ async def menu_deals(callback: types.CallbackQuery):
             "waiting_payment": "Waiting payment" if lang == "en" else "Ожидает оплаты",
             "paid": "Paid" if lang == "en" else "Оплачено",
             "awaiting_confirmation": "Awaiting confirmation" if lang == "en" else "Передаётся",
-            "completed": "Completed" if lang == "en" else "Завершено"
+            "completed": "Completed" if lang == "en" else "Завершено",
         }
         for d_id, d in user_deals[-8:]:
             text += (
@@ -1845,7 +1831,7 @@ async def menu_deals(callback: types.CallbackQuery):
 
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="Manage in App" if lang == "en" else "Управление в приложении", web_app=WebAppInfo(url=build_webapp_url(uid, page="deals")))],
-        [InlineKeyboardButton(text="Main Menu" if lang == "en" else "В главное меню", callback_data="back_to_main")]
+        [InlineKeyboardButton(text="Main Menu" if lang == "en" else "В главное меню", callback_data="back_to_main")],
     ])
     if callback.message.caption is not None:
         await callback.message.delete()
@@ -1902,7 +1888,7 @@ async def admin_gen_one_review(callback: types.CallbackQuery):
             f"<b>Новый отзыв добавлен</b>\n\n"
             f"Оценка: <b>{entry['rating']} / 5</b> ({entry['amount']} {entry['currency']})\n"
             f"Текст: {entry['text']}\n\n" + get_admin_dashboard_text(),
-            reply_markup=admin_panel_keyboard()
+            reply_markup=admin_panel_keyboard(),
         )
     else:
         await callback.message.edit_text("Модели временно недоступны.\n\n" + get_admin_dashboard_text(), reply_markup=admin_panel_keyboard())
@@ -1942,14 +1928,14 @@ async def admin_pay_deal(message: types.Message):
         try:
             kb = InlineKeyboardMarkup(inline_keyboard=[
                 [InlineKeyboardButton(text="Передать подарок", url=f"tg://send_gift?to={ESCROW_ACCOUNT}")],
-                [InlineKeyboardButton(text="Открыть сделки", web_app=WebAppInfo(url=build_webapp_url(deal["seller_id"], page="deals")))]
+                [InlineKeyboardButton(text="Открыть сделки", web_app=WebAppInfo(url=build_webapp_url(deal["seller_id"], page="deals")))],
             ])
             await bot.send_message(
                 deal["seller_id"],
                 f"<b>Сделка #{deal_id} оплачена</b>\n\n"
                 f"Товар: {deal['product']}\nСумма: {deal['amount']} {deal['currency']}\n"
                 f"Передайте подарок на @{ESCROW_ACCOUNT} и подтвердите передачу в приложении.",
-                reply_markup=kb
+                reply_markup=kb,
             )
         except Exception:
             pass
@@ -2005,7 +1991,7 @@ async def chat_reply_command(message: types.Message):
         "text": reply_text,
         "sender": "admin",
         "timestamp": datetime.now().isoformat(),
-        "read": False
+        "read": False,
     })
     save_json(FILES["chat_messages"], chat_messages)
     await message.answer(f"Ответ отправлен пользователю {target_uid}.")
@@ -2015,7 +2001,7 @@ async def chat_reply_command(message: types.Message):
             f"<b>Ответ поддержки {BOT_NAME}:</b>\n\n{reply_text}",
             reply_markup=InlineKeyboardMarkup(inline_keyboard=[
                 [InlineKeyboardButton(text="Открыть чат", web_app=WebAppInfo(url=build_webapp_url(int(target_uid), page="support")))]
-            ])
+            ]),
         )
     except Exception:
         pass
@@ -2032,7 +2018,7 @@ async def admin_stats(callback: types.CallbackQuery):
         f"Объём TON: <b>{vol}</b>\n"
         f"Отзывов: <b>{len(reviews_data.get('items', []))}</b>\n"
         f"Лотов в маркете: <b>{len(market_data.get('items', []))}</b>",
-        reply_markup=admin_panel_keyboard()
+        reply_markup=admin_panel_keyboard(),
     )
     await callback.answer()
 
@@ -2076,7 +2062,7 @@ async def admin_get_amount(message: types.Message, state: FSMContext):
         add_balance(data["target_user_id"], data["target_currency"], amount)
         await message.answer(
             f"Начислено <b>{amount} {data['target_currency']}</b> пользователю <code>{data['target_user_id']}</code>.",
-            reply_markup=admin_panel_keyboard()
+            reply_markup=admin_panel_keyboard(),
         )
         await state.clear()
     except Exception:
@@ -2094,6 +2080,8 @@ async def auto_increment_stats():
             vol = s.get("volume", 627.4) * (1 + random.uniform(-0.3, 0.4) * 0.02)
             s["volume"] = round(max(627.4, min(9470.0, vol)), 1)
             save_json(FILES["stats"], s)
+            global stats
+            stats = s
         except Exception:
             pass
         await asyncio.sleep(300)
@@ -2105,7 +2093,7 @@ async def handle_web_request(request: web.Request):
     headers = {
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type"
+        "Access-Control-Allow-Headers": "Content-Type",
     }
 
     if request.method == "OPTIONS":
@@ -2135,15 +2123,29 @@ async def handle_web_request(request: web.Request):
                 "success": False,
                 "banned": True,
                 "ban_reason": ban_info.get("reason") or "Нарушение правил сервиса",
-                "error": "Аккаунт заблокирован"
+                "error": "Аккаунт заблокирован",
             }, headers=headers)
 
-    if endpoint == "/api/get_language":
+    if endpoint == "/api/init":
+        completed_cnt = count_user_completed_deals(user_id, username) if user_id else 0
+        return web.json_response({
+            "success": True,
+            "is_admin": is_admin(user_id),
+            "completed_deals": completed_cnt,
+            "lang": get_user_language(user_id) or "ru",
+            "stats": {
+                "deals_today": stats.get("deals_today", 1287),
+                "total_users": stats.get("users", 21481),
+                "volume_ton": stats.get("volume", 627.4),
+            },
+        }, headers=headers)
+
+    elif endpoint == "/api/get_language":
         return web.json_response({
             "success": True,
             "lang": get_user_language(user_id) or "ru",
-            "banned": bool(is_user_banned(user_id)),
-            "ban_reason": (is_user_banned(user_id) or {}).get("reason", "")
+            "banned": False,
+            "ban_reason": "",
         }, headers=headers)
 
     elif endpoint == "/api/set_language":
@@ -2160,7 +2162,7 @@ async def handle_web_request(request: web.Request):
             "success": True,
             "balance": get_balance(user_id),
             "completed_deals": completed_cnt,
-            "rates": rates_data
+            "rates": rates_data,
         }, headers=headers)
 
     elif endpoint == "/api/stats":
@@ -2168,7 +2170,7 @@ async def handle_web_request(request: web.Request):
             "success": True,
             "deals_today": stats.get("deals_today", 1287),
             "users": stats.get("users", 21481),
-            "volume": stats.get("volume", 627.4)
+            "volume": stats.get("volume", 627.4),
         }, headers=headers)
 
     elif endpoint == "/api/is_admin":
@@ -2209,7 +2211,7 @@ async def handle_web_request(request: web.Request):
             "currency": curr,
             "requisites": requisites,
             "status": "pending",
-            "created_at": datetime.now().isoformat()
+            "created_at": datetime.now().isoformat(),
         }
         withdraw_requests.setdefault("items", []).insert(0, req_entry)
         save_json(FILES["withdraw"], withdraw_requests)
@@ -2270,7 +2272,7 @@ async def handle_web_request(request: web.Request):
             "deal_id": deal_id,
             "creator_role": "buyer",
             "seller_id": 0,
-            "seller_username": "hlad_store",
+            "seller_username": ESCROW_ACCOUNT,
             "buyer_id": user_id,
             "buyer_username": (username or str(user_id)).lower(),
             "seller_joined": True,
@@ -2282,7 +2284,7 @@ async def handle_web_request(request: web.Request):
             "nft_link": None,
             "status": "paid",
             "created_at": datetime.now().isoformat(),
-            "completed_at": None
+            "completed_at": None,
         }
         save_json(FILES["deals"], deals)
         add_system_log("FUNPAY_BUY", f"Покупка аккаунта {target['game']} за {price} {currency}", user_id)
@@ -2361,7 +2363,7 @@ async def handle_web_request(request: web.Request):
             "filtered_count": len(filtered),
             "collections": sorted(collections_map.values(), key=lambda c: c["count"], reverse=True),
             "models": sorted(models_map.values(), key=lambda m: m["count"], reverse=True),
-            "rates": rates_data
+            "rates": rates_data,
         }, headers=headers)
 
     elif endpoint == "/api/market_buy":
@@ -2404,7 +2406,7 @@ async def handle_web_request(request: web.Request):
                     int(seller_uid),
                     f"<b>Ваш NFT продан на маркете {BOT_NAME}!</b>\n\n"
                     f"Подарок: <b>{target_item['name']} #{target_item['number']}</b>\n"
-                    f"Зачислено (с учётом комиссии 5%): <b>{payout} {currency}</b>"
+                    f"Зачислено (с учётом комиссии 5%): <b>{payout} {currency}</b>",
                 )
             except Exception:
                 pass
@@ -2425,7 +2427,7 @@ async def handle_web_request(request: web.Request):
             "image_url": target_item["image_url"],
             "stars_price": int(round(st_price)),
             "from_upgrade": bool(target_item.get("from_upgrade", False)),
-            "bought_at": datetime.now().isoformat()
+            "bought_at": datetime.now().isoformat(),
         }
         get_user_inventory(user_id).insert(0, inv_entry)
         save_json(FILES["inventory"], inventory_data)
@@ -2469,7 +2471,7 @@ async def handle_web_request(request: web.Request):
             "image_url": target_item["image_url"],
             "stars_price": int(round(float(target_item.get("stars_price") or 100))),
             "from_upgrade": bool(target_item.get("from_upgrade", False)),
-            "bought_at": datetime.now().isoformat()
+            "bought_at": datetime.now().isoformat(),
         }
         get_user_inventory(user_id).insert(0, inv_entry)
         save_json(FILES["inventory"], inventory_data)
@@ -2503,7 +2505,7 @@ async def handle_web_request(request: web.Request):
             "success": True,
             "items": enriched,
             "listed_items": listed_items,
-            "verification": get_user_verification_status(user_id, username)
+            "verification": get_user_verification_status(user_id, username),
         }, headers=headers)
 
     elif endpoint == "/api/inventory_withdraw":
@@ -2513,7 +2515,7 @@ async def handle_web_request(request: web.Request):
         if not v_stat["verified"] and not is_admin(user_id):
             return web.json_response({
                 "success": False,
-                "error": f"Для вывода подарка нужно пройти все этапы верификации (пополнение от 500 STARS / 1000 RUB, 3 сделки на NFT и вход на аккаунт через приёмку @{ESCROW_ACCOUNT})"
+                "error": f"Для вывода подарка нужно пройти все этапы верификации (пополнение от 500 STARS / 1000 RUB, 3 сделки на NFT и вход на аккаунт через приёмку @{ESCROW_ACCOUNT})",
             }, headers=headers)
         inv_id = data.get("inv_id")
         inv_list = get_user_inventory(user_id)
@@ -2572,7 +2574,7 @@ async def handle_web_request(request: web.Request):
             "seller_id": user_id,
             "from_upgrade": bool(item.get("from_upgrade", False)),
             "source": "user_listing",
-            "created_at": datetime.now().isoformat()
+            "created_at": datetime.now().isoformat(),
         }
         market_data.setdefault("items", []).insert(0, mkt_item)
         save_json(FILES["market"], market_data)
@@ -2624,7 +2626,7 @@ async def handle_web_request(request: web.Request):
         if chance < 5.0 or chance > 75.0:
             return web.json_response({
                 "success": False,
-                "error": f"Шанс апгрейда ({chance}%) должен быть от 5% до 75% (нельзя выбрать подарок дешевле или почти равный вашей ставке)"
+                "error": f"Шанс апгрейда ({chance}%) должен быть строго от 5% до 75%",
             }, headers=headers)
 
         if stake_type == "inventory":
@@ -2660,7 +2662,7 @@ async def handle_web_request(request: web.Request):
                     "image_url": target_item["image_url"],
                     "stars_price": int(round(target_stars)),
                     "from_upgrade": True,
-                    "bought_at": datetime.now().isoformat()
+                    "bought_at": datetime.now().isoformat(),
                 }
                 get_user_inventory(user_id).insert(0, won_inv_item)
                 save_json(FILES["inventory"], inventory_data)
@@ -2671,7 +2673,7 @@ async def handle_web_request(request: web.Request):
             "won": won,
             "chance": chance,
             "roll": roll,
-            "won_item": won_inv_item
+            "won_item": won_inv_item,
         }, headers=headers)
 
     # ------------------------------------------------------------
@@ -2709,7 +2711,7 @@ async def handle_web_request(request: web.Request):
             "prices": prices,
             "seller_id": None,
             "source": "admin",
-            "created_at": datetime.now().isoformat()
+            "created_at": datetime.now().isoformat(),
         }
         market_data.setdefault("items", []).insert(0, item)
         save_json(FILES["market"], market_data)
@@ -2750,7 +2752,7 @@ async def handle_web_request(request: web.Request):
             "symbol": meta["symbol"],
             "image_url": meta["image_url"],
             "stars_price": int(round(max(10, stars_price))),
-            "bought_at": datetime.now().isoformat()
+            "bought_at": datetime.now().isoformat(),
         }
         get_user_inventory(target_uid).insert(0, inv_entry)
         save_json(FILES["inventory"], inventory_data)
@@ -2761,7 +2763,7 @@ async def handle_web_request(request: web.Request):
                 f"Подарок: <b>{meta['name']} #{meta['number']}</b> ({meta['model']})",
                 reply_markup=InlineKeyboardMarkup(inline_keyboard=[
                     [InlineKeyboardButton(text="Открыть инвентарь", web_app=WebAppInfo(url=build_webapp_url(int(target_uid), page="inventory")))]
-                ])
+                ]),
             )
         except Exception:
             pass
@@ -2844,13 +2846,20 @@ async def handle_web_request(request: web.Request):
         total_count = len(all_items)
         avg_rating = round(sum(r.get("rating", 5) for r in all_items) / total_count, 1) if total_count else 5.0
 
+        normalized = []
+        for r in filtered[:100]:
+            rc = r.copy()
+            rc.setdefault("username", rc.get("author_ru", "Анонимный пользователь"))
+            rc.setdefault("created_at", rc.get("date", ""))
+            normalized.append(rc)
+
         return web.json_response({
             "success": True,
-            "reviews": filtered[:100],
+            "reviews": normalized,
             "total_count": total_count,
             "filtered_count": len(filtered),
             "avg_rating": avg_rating,
-            "can_review": can_review
+            "can_review": can_review,
         }, headers=headers)
 
     elif endpoint == "/api/add_review":
@@ -2860,7 +2869,7 @@ async def handle_web_request(request: web.Request):
         if not (count_user_completed_deals(user_id, username) >= 1 or is_admin(user_id)):
             return web.json_response({
                 "success": False,
-                "error": "Оставить отзыв можно только после завершения хотя бы 1 сделки"
+                "error": "Оставить отзыв можно только после завершения хотя бы 1 сделки",
             }, headers=headers)
 
         text = (data.get("text") or "").strip()
@@ -2869,7 +2878,7 @@ async def handle_web_request(request: web.Request):
         cat_labels = {
             "nft_gift": "NFT / Telegram Gift",
             "game_account": "Игровой аккаунт",
-            "other": "Цифровой товар"
+            "other": "Цифровой товар",
         }
         currency = (data.get("currency") or "TON").upper()
         try:
@@ -2893,7 +2902,7 @@ async def handle_web_request(request: web.Request):
             "amount": int(amount) if amount.is_integer() else round(amount, 2),
             "text": text[:500],
             "date": datetime.now().isoformat(),
-            "source": "user"
+            "source": "user",
         }
         reviews_data["items"].insert(0, entry)
         save_json(FILES["reviews"], reviews_data)
@@ -2907,7 +2916,13 @@ async def handle_web_request(request: web.Request):
         if action == "toggle":
             ai_state["enabled"] = not bool(ai_state.get("enabled"))
             save_json(FILES["ai_state"], ai_state)
-        elif action == "generate_now":
+        elif action == "start":
+            ai_state["enabled"] = True
+            save_json(FILES["ai_state"], ai_state)
+        elif action == "stop":
+            ai_state["enabled"] = False
+            save_json(FILES["ai_state"], ai_state)
+        elif action in ("generate_now", "once"):
             entry = await generate_ai_review_entry()
             if not entry:
                 return web.json_response({"success": False, "error": "Не удалось сгенерировать отзыв"}, headers=headers)
@@ -2920,7 +2935,7 @@ async def handle_web_request(request: web.Request):
             "success": True,
             "ai_enabled": bool(ai_state.get("enabled")),
             "last_model": ai_state.get("last_model"),
-            "reviews": reviews_data.get("items", [])[:60]
+            "reviews": reviews_data.get("items", [])[:60],
         }, headers=headers)
 
     # ------------------------------------------------------------
@@ -2941,7 +2956,7 @@ async def handle_web_request(request: web.Request):
             if not parsed_nft:
                 return web.json_response({
                     "success": False,
-                    "error": "Неверный формат ссылки NFT. Пример: t.me/nft/PlushPepe-120"
+                    "error": "Неверный формат ссылки NFT. Пример: t.me/nft/PlushPepe-120",
                 }, headers=headers)
             if not product:
                 product = f"{parsed_nft['name']} #{parsed_nft['number']}"
@@ -3003,7 +3018,7 @@ async def handle_web_request(request: web.Request):
             "nft_number": parsed_nft["number"] if parsed_nft else None,
             "status": "waiting_payment",
             "created_at": datetime.now().isoformat(),
-            "completed_at": None
+            "completed_at": None,
         }
         save_json(FILES["deals"], deals)
         add_system_log("DEAL_CREATED", f"Сделка #{deal_id}: {product} за {amt_num} {currency}", user_id)
@@ -3022,7 +3037,7 @@ async def handle_web_request(request: web.Request):
 
             kb = InlineKeyboardMarkup(inline_keyboard=[
                 [InlineKeyboardButton(text="Переслать ссылку участнику", url=share_url)],
-                [InlineKeyboardButton(text="Открыть сделку", web_app=WebAppInfo(url=build_webapp_url(user_id, page="deals", deal_id=deal_id)))]
+                [InlineKeyboardButton(text="Открыть сделку", web_app=WebAppInfo(url=build_webapp_url(user_id, page="deals", deal_id=deal_id)))],
             ])
             await bot.send_message(
                 int(user_id),
@@ -3035,7 +3050,7 @@ async def handle_web_request(request: web.Request):
                 f'Передайте <a href="{link}">ссылку на сделку</a> второму участнику (оплата откроется после входа обоих):\n'
                 f"<code>{link}</code>",
                 reply_markup=kb,
-                disable_web_page_preview=True
+                disable_web_page_preview=True,
             )
         except Exception:
             pass
@@ -3082,7 +3097,7 @@ async def handle_web_request(request: web.Request):
         if not (deal.get("buyer_joined") and deal.get("seller_joined")):
             return web.json_response({
                 "success": False,
-                "error": "Оплата заблокирована: оба участника должны сначала зайти в сделку по ссылке"
+                "error": "Оплата заблокирована: оба участника должны сначала зайти в сделку по ссылке",
             }, headers=headers)
 
         if deal["status"] != "waiting_payment":
@@ -3104,7 +3119,7 @@ async def handle_web_request(request: web.Request):
             try:
                 kb = InlineKeyboardMarkup(inline_keyboard=[
                     [InlineKeyboardButton(text="Передать подарок", url=f"tg://send_gift?to={ESCROW_ACCOUNT}")],
-                    [InlineKeyboardButton(text="Открыть сделки", web_app=WebAppInfo(url=build_webapp_url(deal["seller_id"], page="deals")))]
+                    [InlineKeyboardButton(text="Открыть сделки", web_app=WebAppInfo(url=build_webapp_url(deal["seller_id"], page="deals")))],
                 ])
                 await bot.send_message(
                     deal["seller_id"],
@@ -3112,7 +3127,7 @@ async def handle_web_request(request: web.Request):
                     f"Товар: {deal['product']}\n"
                     f"Сумма: {deal['amount']} {deal['currency']}\n"
                     f"Передайте подарок на @{ESCROW_ACCOUNT} и подтвердите передачу в приложении.",
-                    reply_markup=kb
+                    reply_markup=kb,
                 )
             except Exception:
                 pass
@@ -3137,7 +3152,7 @@ async def handle_web_request(request: web.Request):
                     f"<b>Продавец передал товар по сделке #{deal_id}</b>\n\nПодтвердите получение в приложении.",
                     reply_markup=InlineKeyboardMarkup(inline_keyboard=[
                         [InlineKeyboardButton(text="Подтвердить получение", web_app=WebAppInfo(url=build_webapp_url(deal["buyer_id"], page="deals")))]
-                    ])
+                    ]),
                 )
             except Exception:
                 pass
@@ -3156,7 +3171,7 @@ async def handle_web_request(request: web.Request):
             try:
                 await bot.send_message(
                     deal["seller_id"],
-                    f"<b>Сделка #{deal_id} завершена</b>\nЗачислено: {deal['amount']} {deal['currency']} (комиссия 0%)."
+                    f"<b>Сделка #{deal_id} завершена</b>\nЗачислено: {deal['amount']} {deal['currency']} (комиссия 0%).",
                 )
             except Exception:
                 pass
@@ -3192,7 +3207,7 @@ async def handle_web_request(request: web.Request):
             "sender": sender,
             "username": username or uid_str,
             "timestamp": datetime.now().isoformat(),
-            "read": sender == "admin"
+            "read": sender == "admin",
         })
         save_json(FILES["chat_messages"], chat_messages)
 
@@ -3210,7 +3225,7 @@ async def handle_web_request(request: web.Request):
                     f"<b>Ответ поддержки {BOT_NAME}:</b>\n\n{text}",
                     reply_markup=InlineKeyboardMarkup(inline_keyboard=[
                         [InlineKeyboardButton(text="Открыть чат", web_app=WebAppInfo(url=build_webapp_url(int(uid_str), page="support")))]
-                    ])
+                    ]),
                 )
             except Exception:
                 pass
@@ -3237,7 +3252,7 @@ async def handle_web_request(request: web.Request):
                 "banned": bool((bans_data.get(uid_k) or {}).get("banned")),
                 "ban_reason": (bans_data.get(uid_k) or {}).get("reason", ""),
                 "frozen": is_fr,
-                "freeze_reason": fr.get("reason", "") if is_fr else ""
+                "freeze_reason": fr.get("reason", "") if is_fr else "",
             })
         users_list.sort(key=lambda u: u.get("last_seen", ""), reverse=True)
 
@@ -3250,12 +3265,14 @@ async def handle_web_request(request: web.Request):
             "withdraws": withdraw_requests.get("items", [])[:60],
             "logs": logs_data.get("items", [])[:120],
             "ai_enabled": bool(ai_state.get("enabled")),
+            "ai_running": bool(ai_state.get("enabled")),
             "last_model": ai_state.get("last_model"),
             "reviews": reviews_data.get("items", [])[:60],
+            "reviews_total": len(reviews_data.get("items", [])),
             "market": market_data.get("items", [])[:80],
             "market_total": len(market_data.get("items", [])),
             "funpay_total": len(funpay_data.get("items", [])),
-            "session_connected": bool(telethon_cfg.get("string_session"))
+            "session_connected": bool(telethon_cfg.get("string_session")),
         }, headers=headers)
 
     elif endpoint == "/api/admin_delete_deal":
@@ -3264,6 +3281,23 @@ async def handle_web_request(request: web.Request):
             save_json(FILES["deals"], deals)
             return web.json_response({"success": True}, headers=headers)
         return web.json_response({"success": False}, headers=headers)
+
+    elif endpoint == "/api/admin_manage_balance":
+        if not is_admin(user_id):
+            return web.json_response({"success": False}, headers=headers)
+        tid = data.get("target_user_id") or data.get("target_id")
+        op = data.get("operation", "add")
+        curr = data.get("currency", "TON")
+        amt = float(data.get("amount", 0))
+        if op == "add":
+            add_balance(tid, curr, amt)
+        elif op == "set":
+            set_balance(tid, curr, amt)
+        elif op == "remove":
+            bal = get_balance(str(tid))
+            bal[curr.lower()] = max(0, round(bal.get(curr.lower(), 0) - amt, 4))
+            save_json(FILES["balance"], balance)
+        return web.json_response({"success": True}, headers=headers)
 
     elif endpoint == "/api/admin_add_balance":
         if is_admin(user_id):
@@ -3289,14 +3323,14 @@ async def handle_web_request(request: web.Request):
 
     elif endpoint == "/api/admin_set_freeze":
         if is_admin(user_id):
-            tid = str(data.get("target_user_id"))
+            tid = str(data.get("target_user_id") or data.get("target_id"))
             mins = int(data.get("minutes") or 0)
             if mins <= 0:
                 freeze_data.pop(tid, None)
             else:
                 freeze_data[tid] = {
                     "until": int(datetime.now().timestamp() * 1000) + mins * 60000,
-                    "reason": data.get("reason") or "Ограничение вывода"
+                    "reason": data.get("reason") or "Ограничение вывода",
                 }
             save_json(FILES["freeze"], freeze_data)
             return web.json_response({"success": True}, headers=headers)
