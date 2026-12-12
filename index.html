@@ -12,9 +12,9 @@
 
         :root {
             --bg-deep: #030812;
-            --bg-surface: rgba(10, 20, 38, 0.8);
-            --bg-surface-strong: rgba(13, 25, 48, 0.95);
-            --bg-field: rgba(6, 13, 26, 0.9);
+            --bg-surface: rgba(10, 20, 38, 0.82);
+            --bg-surface-strong: rgba(13, 25, 48, 0.96);
+            --bg-field: rgba(6, 13, 26, 0.92);
             --border-crystal: rgba(165, 224, 255, 0.22);
             --border-highlight: rgba(125, 211, 252, 0.55);
             --text-primary: #f8fafc;
@@ -43,6 +43,78 @@
             padding: 36px 14px 104px;
             overflow-x: hidden;
             -webkit-font-smoothing: antialiased;
+        }
+
+        /* ЗИМНИЙ ЭКРАН ЗАГРУЗКИ */
+        #winterSplashScreen {
+            position: fixed;
+            inset: 0;
+            z-index: 9000;
+            background: radial-gradient(ellipse at 50% 25%, #0f2d52 0%, #050d1c 65%, #02050b 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            transition: opacity 0.55s ease, visibility 0.55s ease;
+        }
+        #winterSplashScreen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .splash-crystal {
+            width: 84px;
+            height: 84px;
+            border-radius: 26px;
+            background: var(--grad-aurora);
+            color: #030812;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 38px;
+            box-shadow: 0 0 44px rgba(56, 189, 248, 0.65), inset 0 2px 6px rgba(255,255,255,0.8);
+            animation: splashFloat 2.4s ease-in-out infinite;
+            margin-bottom: 18px;
+        }
+        @keyframes splashFloat {
+            0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+            50% { transform: translateY(-8px) rotate(8deg) scale(1.04); }
+        }
+        .splash-title {
+            font-family: 'Unbounded', sans-serif;
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            background: linear-gradient(90deg, #ffffff, #bae6fd, #38bdf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 6px;
+        }
+        .splash-sub {
+            font-size: 12px;
+            color: var(--arctic-ice);
+            margin-bottom: 20px;
+            opacity: 0.85;
+        }
+        .splash-bar-wrap {
+            width: 210px;
+            height: 6px;
+            border-radius: 99px;
+            background: rgba(255, 255, 255, 0.1);
+            overflow: hidden;
+            border: 1px solid rgba(186, 230, 253, 0.25);
+        }
+        .splash-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--grad-arctic);
+            border-radius: 99px;
+            animation: splashLoad 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes splashLoad {
+            0% { width: 0%; }
+            100% { width: 100%; }
         }
 
         .aurora-bg {
@@ -197,7 +269,7 @@
         .bento-stat b { font-family: 'Unbounded', sans-serif; font-size: 15px; color: #fff; display: block; }
         .bento-stat span { font-size: 10px; color: var(--text-secondary); margin-top: 3px; display: block; }
 
-        /* HERO & QUICK HUB НА ГЛАВНОЙ */
+        /* HERO & QUICK HUB */
         .hero-arctic {
             background: linear-gradient(145deg, rgba(45, 212, 191, 0.14) 0%, rgba(56, 189, 248, 0.18) 45%, rgba(10, 20, 38, 0.94) 100%);
             border-color: var(--border-highlight);
@@ -310,9 +382,110 @@
         .btn-danger { background: rgba(251, 113, 133, 0.15); color: var(--danger); border: 1px solid rgba(251, 113, 133, 0.3); }
         .btn-sm { padding: 8px 12px; font-size: 12px; width: auto; }
 
-        /* ============================================================
-           МАРКЕТ PORTALS / MRKT
-           ============================================================ */
+        /* СВАЙП-ПЛАШКА ДЛЯ ПОДТВЕРЖДЕНИЯ ПЕРЕДАЧИ */
+        .swipe-track {
+            position: relative;
+            width: 100%;
+            height: 48px;
+            border-radius: 14px;
+            background: rgba(6, 13, 26, 0.95);
+            border: 1px solid var(--border-highlight);
+            overflow: hidden;
+            user-select: none;
+            touch-action: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .swipe-fill {
+            position: absolute;
+            top: 0; left: 0; bottom: 0;
+            width: 0px;
+            background: linear-gradient(90deg, rgba(45,212,191,0.25), rgba(56,189,248,0.45));
+            pointer-events: none;
+        }
+        .swipe-label {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--arctic-ice);
+            pointer-events: none;
+            z-index: 1;
+            padding-left: 28px;
+        }
+        .swipe-thumb {
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            width: 40px;
+            height: 38px;
+            border-radius: 11px;
+            background: var(--grad-aurora);
+            color: #030812;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            cursor: grab;
+            z-index: 2;
+            box-shadow: 0 0 14px rgba(45, 212, 191, 0.6);
+        }
+
+        /* АНИМАЦИЯ УСПЕШНОЙ ПЕРЕДАЧИ */
+        @keyframes successPop {
+            0% { transform: scale(0.4) rotate(-20deg); opacity: 0; }
+            65% { transform: scale(1.15) rotate(6deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        .success-burst-icon {
+            font-size: 52px;
+            color: var(--emerald);
+            filter: drop-shadow(0 0 18px rgba(52, 211, 153, 0.75));
+            animation: successPop 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            margin-bottom: 10px;
+            display: inline-block;
+        }
+
+        /* МАРКЕТ */
+        .market-search-wrap {
+            position: relative;
+            margin-bottom: 10px;
+        }
+        .market-search-wrap i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--arctic-cyan);
+            font-size: 13px;
+        }
+        .market-search-wrap input {
+            width: 100%;
+            padding: 11px 36px 11px 38px;
+            border-radius: 14px;
+            border: 1px solid var(--border-crystal);
+            background: var(--bg-field);
+            color: #fff;
+            font-family: inherit;
+            font-size: 13px;
+            outline: none;
+        }
+        .market-search-wrap input:focus {
+            border-color: var(--arctic-cyan);
+            box-shadow: 0 0 14px rgba(56, 189, 248, 0.2);
+        }
+        .market-search-clear {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 13px;
+            display: none;
+        }
+
         .filter-bar-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -528,7 +701,6 @@
             color: var(--arctic-ice);
         }
 
-        /* Карточка игрового аккаунта FunPay */
         .acc-card {
             background: linear-gradient(160deg, rgba(16, 30, 58, 0.92), rgba(7, 15, 30, 0.96));
             border: 1px solid var(--border-crystal);
@@ -580,9 +752,7 @@
         .vo-card-info b { font-size: 11.5px; color: #fff; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .vo-card-info small { font-size: 10px; color: var(--arctic-ice); display: block; }
 
-        /* ============================================================
-           АПГРЕЙД
-           ============================================================ */
+        /* АПГРЕЙД */
         .upg-wheel-arena {
             position: relative;
             background: radial-gradient(circle at 50% 45%, rgba(45, 212, 191, 0.16), rgba(5, 11, 24, 0.96) 72%);
@@ -815,6 +985,13 @@
             font-size: 12px; color: var(--text-secondary); line-height: 1.48;
             margin-bottom: 12px;
         }
+        .danger-callout {
+            padding: 11px 13px; border-radius: var(--radius-md);
+            background: rgba(251, 113, 133, 0.12);
+            border: 1px solid rgba(251, 113, 133, 0.45);
+            font-size: 12px; color: #ffe4e6; line-height: 1.45;
+            margin-bottom: 10px;
+        }
         .deal-box, .rev-box {
             background: var(--bg-field);
             border: 1px solid var(--border-crystal);
@@ -839,7 +1016,6 @@
         .chat-msg.user { align-self: flex-end; background: var(--grad-arctic); color: #030812; font-weight: 600; border-bottom-right-radius: 4px; }
         .chat-msg.admin { align-self: flex-start; background: rgba(24, 40, 72, 0.94); border: 1px solid var(--border-crystal); color: var(--text-primary); border-bottom-left-radius: 4px; }
 
-        /* Telegram-style список диалогов в админке */
         .tg-dialog-item {
             display: flex; align-items: center; gap: 10px;
             padding: 10px 12px; border-radius: 14px;
@@ -969,7 +1145,6 @@
             line-height: 1.42;
         }
 
-        /* Экран бана */
         #bannedOverlay {
             position: fixed; inset: 0; z-index: 9999;
             background: radial-gradient(circle at 50% 20%, #1d0a14, #030812 80%);
@@ -979,13 +1154,21 @@
     </style>
 </head>
 <body>
+    <!-- ЗИМНИЙ ЭКРАН ЗАГРУЗКИ -->
+    <div id="winterSplashScreen">
+        <div class="splash-crystal"><i class="fas fa-snowflake"></i></div>
+        <div class="splash-title">HLAD ICE</div>
+        <div class="splash-sub" id="splashSubText">Подготовка ледяного маркета и защиты сделок...</div>
+        <div class="splash-bar-wrap"><div class="splash-bar-fill"></div></div>
+    </div>
+
     <!-- ЭКРАН БЛОКИРОВКИ -->
     <div id="bannedOverlay">
         <div class="ice-panel" style="max-width:420px; border-color: var(--danger);">
             <div style="font-size:44px; color:var(--danger); margin-bottom:12px;"><i class="fas fa-ban"></i></div>
-            <h2 style="font-family:'Unbounded',sans-serif; font-size:18px; margin-bottom:8px;">Аккаунт заблокирован</h2>
+            <h2 style="font-family:'Unbounded',sans-serif; font-size:18px; margin-bottom:8px;" data-i18n="ban_title">Аккаунт заблокирован</h2>
             <p style="font-size:13px; color:var(--text-secondary); margin-bottom:14px;" id="bannedReasonText">Нарушение правил сервиса Hlad Ice</p>
-            <button class="btn btn-glass" onclick="openTg('Hladpriemka')">Связаться с поддержкой @Hladpriemka</button>
+            <button class="btn btn-glass" onclick="openTg('Hladpriemka')" data-i18n="ban_support">Связаться с поддержкой @Hladpriemka</button>
         </div>
     </div>
 
@@ -1012,7 +1195,7 @@
                 <div class="logo-crystal"><i class="fas fa-snowflake"></i></div>
                 <div>
                     <div class="logo-title">HLAD ICE</div>
-                    <div class="logo-meta"><span class="pulse-online"></span> <span id="onlineCount">6534</span> <span data-i18n="online">онлайн</span></div>
+                    <div class="logo-meta"><span class="pulse-online"></span> <span id="onlineCount">6420</span> <span data-i18n="online">онлайн</span></div>
                 </div>
             </div>
             <div style="display: flex; gap: 6px; align-items: center;">
@@ -1062,18 +1245,18 @@
                     <div class="hub-card" onclick="showPage('balance')">
                         <i class="fas fa-wallet"></i>
                         <b data-i18n="hub_wallet">Кошелёк</b>
-                        <small id="hubWalletSub">4 валюты</small>
+                        <small id="hubWalletSub" data-i18n="hub_wallet_sub">4 валюты</small>
                     </div>
                     <div class="hub-card" onclick="showPage('reviews')">
                         <i class="fas fa-star"></i>
                         <b data-i18n="hub_reviews">Отзывы</b>
-                        <small id="hubReviewsSub">Загрузка...</small>
+                        <small id="hubReviewsSub">...</small>
                     </div>
                 </div>
 
                 <div id="adminHubBtn" style="display:none; margin-top: 8px;">
                     <button class="btn btn-glass btn-sm" style="width:100%; border-color: var(--gold-star); color: var(--gold-star);" onclick="showPage('admin')">
-                        <i class="fas fa-crown"></i> Открыть админ-панель (Пользователи / Маркет / Выводы / Логи)
+                        <i class="fas fa-crown"></i> <span data-i18n="adm_open_btn">Открыть админ-панель (Пользователи / Чаты / Маркет / Логи)</span>
                     </button>
                 </div>
             </div>
@@ -1107,22 +1290,28 @@
                 </div>
             </div>
 
-            <!-- ГАЙД ПО СДЕЛКЕ -->
+            <!-- ПОДРОБНЫЙ ГАЙД КАК ПЕРЕДАТЬ ПОДАРОК -->
             <div class="ice-panel">
                 <div class="head-row">
-                    <div class="head-title"><i class="fas fa-compass"></i> <span data-i18n="guide_title">Как правильно создать сделку</span></div>
+                    <div class="head-title"><i class="fas fa-paper-plane"></i> <span data-i18n="transfer_guide_title">Как правильно передать NFT подарок</span></div>
+                    <button class="btn btn-glass btn-sm" onclick="openTransferGuideModal()"><i class="fas fa-book-open"></i></button>
                 </div>
+
+                <div class="danger-callout" data-i18n="transfer_warning_box">
+                    <b>ВНИМАНИЕ!</b> Передача подарка осуществляется <b>строго на аккаунт @Hladpriemka</b>. В случае передачи подарка на любой другой аккаунт — <b>средства и подарок будут безвозвратно потеряны</b> без возможности компенсации!
+                </div>
+
                 <div class="timeline-item">
                     <div class="timeline-badge">1</div>
-                    <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.45;" data-i18n="g1">Выберите роль (Продавец или Покупатель), укажите товар, ссылку на NFT, валюту, сумму и @username собеседника.</div>
+                    <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.45;" data-i18n="tg_step1">После оплаты сделки покупателем откройте свой профиль Telegram → раздел «Подарки» и выберите нужный NFT-подарок.</div>
                 </div>
                 <div class="timeline-item">
                     <div class="timeline-badge">2</div>
-                    <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.45;" data-i18n="g2">Перешлите ссылку на сделку из бота второму участнику. Как только оба зайдут в сделку, откроется оплата.</div>
+                    <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.45;" data-i18n="tg_step2">Нажмите <b>«Передать» (Transfer)</b>, в поиске получателя введите точный юзернейм <b>@Hladpriemka</b> (проверьте каждую букву!) и подтвердите отправку.</div>
                 </div>
                 <div class="timeline-item" style="margin-bottom:0;">
                     <div class="timeline-badge">3</div>
-                    <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.45;" data-i18n="g3">Продавец передаёт NFT на <b>@Hladpriemka</b>, покупатель подтверждает получение — средства зачисляются продавцу.</div>
+                    <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.45;" data-i18n="tg_step3">Вернитесь в раздел «Мои сделки», нажмите «Я передал», подождите 3 секунды, протяните свайп-плашку и подтвердите отправку.</div>
                 </div>
             </div>
 
@@ -1144,7 +1333,7 @@
         </div>
 
         <!-- ============================================================
-             PAGE: MARKET (NFT ПОДАРКИ + ИГРОВЫЕ АККАУНТЫ FUNPAY)
+             PAGE: MARKET
              ============================================================ -->
         <div class="page" id="page-market">
             <div class="ice-panel">
@@ -1157,12 +1346,19 @@
                 </div>
 
                 <div class="seg-tabs">
-                    <button type="button" class="seg-btn active" id="mktTabNft" onclick="switchMarketTab('nft')">NFT Подарки</button>
-                    <button type="button" class="seg-btn" id="mktTabAcc" onclick="switchMarketTab('acc')">Игровые аккаунты</button>
+                    <button type="button" class="seg-btn active" id="mktTabNft" onclick="switchMarketTab('nft')" data-i18n="mkt_tab_nft">NFT Подарки</button>
+                    <button type="button" class="seg-btn" id="mktTabAcc" onclick="switchMarketTab('acc')" data-i18n="mkt_tab_acc">Игровые аккаунты</button>
                 </div>
 
                 <!-- РАЗДЕЛ NFT ПОДАРКОВ -->
                 <div id="marketNftSection">
+                    <!-- ЖИВОЙ ПОИСКОВИК МАРКЕТА -->
+                    <div class="market-search-wrap">
+                        <i class="fas fa-magnifying-glass"></i>
+                        <input type="text" id="marketSearchInput" data-i18n-ph="mkt_search_ph" placeholder="Поиск подарка, модели или #номера..." oninput="onMarketSearchInput()">
+                        <button type="button" class="market-search-clear" id="marketSearchClearBtn" onclick="clearMarketSearch()"><i class="fas fa-xmark"></i></button>
+                    </div>
+
                     <div class="quick-col-strip" id="quickCollectionStrip"></div>
 
                     <div class="filter-bar-grid">
@@ -1170,8 +1366,8 @@
                             <div class="vf-left">
                                 <i class="fas fa-gift"></i>
                                 <div class="vf-text">
-                                    <small>Подарок</small>
-                                    <b id="lblFilterCollection">Все подарки</b>
+                                    <small data-i18n="flt_gift_lbl">Подарок</small>
+                                    <b id="lblFilterCollection" data-i18n="flt_gift_all">Все подарки</b>
                                 </div>
                             </div>
                             <i class="fas fa-chevron-down" style="font-size:11px; color:var(--text-muted);"></i>
@@ -1181,8 +1377,8 @@
                             <div class="vf-left">
                                 <i class="fas fa-palette"></i>
                                 <div class="vf-text">
-                                    <small>Модель</small>
-                                    <b id="lblFilterModel">Все модели</b>
+                                    <small data-i18n="flt_model_lbl">Модель</small>
+                                    <b id="lblFilterModel" data-i18n="flt_model_all">Все модели</b>
                                 </div>
                             </div>
                             <i class="fas fa-chevron-down" style="font-size:11px; color:var(--text-muted);"></i>
@@ -1191,13 +1387,13 @@
 
                     <div class="sort-segmented">
                         <button type="button" class="sort-seg-btn active" id="sort-newest" onclick="setMarketSort('newest', this)">
-                            <i class="fas fa-clock"></i> Недавние
+                            <i class="fas fa-clock"></i> <span data-i18n="sort_new">Недавние</span>
                         </button>
                         <button type="button" class="sort-seg-btn" id="sort-price_asc" onclick="setMarketSort('price_asc', this)">
-                            <i class="fas fa-arrow-down-short-wide"></i> Дешевле
+                            <i class="fas fa-arrow-down-short-wide"></i> <span data-i18n="sort_cheap">Дешевле</span>
                         </button>
                         <button type="button" class="sort-seg-btn" id="sort-price_desc" onclick="setMarketSort('price_desc', this)">
-                            <i class="fas fa-arrow-up-wide-short"></i> Дороже
+                            <i class="fas fa-arrow-up-wide-short"></i> <span data-i18n="sort_exp">Дороже</span>
                         </button>
                     </div>
 
@@ -1211,14 +1407,15 @@
                 <!-- РАЗДЕЛ ИГРОВЫХ АККАУНТОВ (FUNPAY) -->
                 <div id="marketAccSection" style="display: none;">
                     <div class="quick-col-strip" id="funpayGameFilterStrip">
-                        <button type="button" class="col-pill active" onclick="setFunpayGameFilter('all', this)">Все игры</button>
+                        <button type="button" class="col-pill active" onclick="setFunpayGameFilter('all', this)" data-i18n="fp_all">Все игры</button>
                         <button type="button" class="col-pill" onclick="setFunpayGameFilter('standoff2', this)">Standoff 2</button>
                         <button type="button" class="col-pill" onclick="setFunpayGameFilter('brawlstars', this)">Brawl Stars</button>
                         <button type="button" class="col-pill" onclick="setFunpayGameFilter('roblox', this)">Roblox</button>
                         <button type="button" class="col-pill" onclick="setFunpayGameFilter('fortnite', this)">Fortnite</button>
                     </div>
-                    <div class="field" style="margin-bottom:10px;">
-                        <input type="text" id="funpaySearchInput" placeholder="Поиск по скинам, уровню, кубкам..." oninput="renderFunpayList()">
+                    <div class="market-search-wrap">
+                        <i class="fas fa-magnifying-glass"></i>
+                        <input type="text" id="funpaySearchInput" data-i18n-ph="fp_search_ph" placeholder="Поиск по скинам, уровню, кубкам..." oninput="renderFunpayList()">
                     </div>
                     <div id="funpayAccountsContainer"></div>
                 </div>
@@ -1234,7 +1431,7 @@
                     <path d="M0,0 L400,0 L400,2 Q380,14 365,2 Q345,10 330,2 Q310,15 290,2 Q270,10 250,2 Q230,15 210,2 Q190,10 170,2 Q150,15 130,2 Q110,10 90,2 Q70,15 50,2 Q30,10 15,2 L0,2 Z" fill="rgba(186,230,253,0.38)"/>
                 </svg>
                 <div class="head-row">
-                    <div class="head-title"><i class="fas fa-tree"></i> <span>Апгрейд подарков</span></div>
+                    <div class="head-title"><i class="fas fa-tree"></i> <span data-i18n="upg_title">Апгрейд подарков</span></div>
                     <span style="font-size:11px; color:var(--arctic-ice); font-weight:700;">5% — 75%</span>
                 </div>
 
@@ -1280,15 +1477,15 @@
 
                         <div class="wheel-center-core" id="wheelCenterCore">
                             <i class="fas fa-gift wheel-core-ico"></i>
-                            <div class="wheel-core-lbl">ВЫБЕРИТЕ ПОДАРКИ<br>ДЛЯ УЛУЧШЕНИЯ</div>
+                            <div class="wheel-core-lbl" data-i18n="upg_core_pick">ВЫБЕРИТЕ ПОДАРКИ<br>ДЛЯ УЛУЧШЕНИЯ</div>
                         </div>
                     </div>
-                    <div style="font-size: 11px; color: var(--arctic-ice);" id="upgHintLine">Выберите ваш подарок или ставку с баланса</div>
+                    <div style="font-size: 11px; color: var(--arctic-ice); text-align:center;" id="upgHintLine" data-i18n="upg_hint_default">Выберите ваш подарок — цель на 50% подберётся автоматически</div>
                 </div>
 
                 <div class="seg-tabs">
-                    <button type="button" class="seg-btn active" id="upgModeInv" onclick="setUpgradeStakeMode('inventory')">Из инвентаря</button>
-                    <button type="button" class="seg-btn" id="upgModeBal" onclick="setUpgradeStakeMode('balance')">С баланса кошелька</button>
+                    <button type="button" class="seg-btn active" id="upgModeInv" onclick="setUpgradeStakeMode('inventory')" data-i18n="upg_mode_inv">Из инвентаря</button>
+                    <button type="button" class="seg-btn" id="upgModeBal" onclick="setUpgradeStakeMode('balance')" data-i18n="upg_mode_bal">С баланса кошелька</button>
                 </div>
 
                 <div id="upgBalanceInputs" style="display:none; margin-bottom: 12px;">
@@ -1306,23 +1503,23 @@
                             </div>
                         </div>
                         <input type="hidden" id="upgCurrVal" value="STARS">
-                        <input type="number" id="upgBalAmt" placeholder="Сумма ставки" min="1" step="0.1" oninput="recalcUpgradeChance()" style="width:100%; padding:12px; border-radius:13px; border:1px solid var(--border-crystal); background:var(--bg-field); color:#fff; outline:none;">
+                        <input type="number" id="upgBalAmt" placeholder="Сумма ставки" min="1" step="0.1" oninput="onUpgradeBalanceInput()" style="width:100%; padding:12px; border-radius:13px; border:1px solid var(--border-crystal); background:var(--bg-field); color:#fff; outline:none;">
                     </div>
                 </div>
 
                 <div class="upg-cards-pair">
                     <div class="upg-pick-card" id="upgLeftSlot" onclick="openPickStakeNftModal()">
                         <div class="upg-plus-circle"><i class="fas fa-plus"></i></div>
-                        <div class="upg-pick-title">Выберите<br>подарки</div>
-                        <div class="upg-pick-sub">Из вашего инвентаря</div>
+                        <div class="upg-pick-title" data-i18n="upg_pick_left">Выберите<br>подарки</div>
+                        <div class="upg-pick-sub" data-i18n="upg_pick_left_sub">Из вашего инвентаря</div>
                     </div>
 
                     <div class="upg-arrow-bridge"><i class="fas fa-arrow-right"></i></div>
 
                     <div class="upg-pick-card target-empty" id="upgRightSlot" onclick="openPickTargetNftModal()">
                         <div class="upg-plus-circle" style="color: var(--arctic-ice);"><i class="fas fa-plus"></i></div>
-                        <div class="upg-pick-title">Выберите цель</div>
-                        <div class="upg-pick-sub">Или пресет ниже</div>
+                        <div class="upg-pick-title" data-i18n="upg_pick_right">Выберите цель</div>
+                        <div class="upg-pick-sub" data-i18n="upg_pick_right_sub">Автоподбор 50%</div>
                     </div>
                 </div>
 
@@ -1331,11 +1528,11 @@
                     <button type="button" class="preset-chip" onclick="applyUpgradePreset('x4', this)">X4</button>
                     <button type="button" class="preset-chip" onclick="applyUpgradePreset('x8', this)">X8</button>
                     <button type="button" class="preset-chip" onclick="applyUpgradePreset('p35', this)">35%</button>
-                    <button type="button" class="preset-chip" onclick="applyUpgradePreset('p55', this)">55%</button>
+                    <button type="button" class="preset-chip" onclick="applyUpgradePreset('p50', this)">50%</button>
                     <button type="button" class="preset-chip" onclick="applyUpgradePreset('p75', this)">75%</button>
                 </div>
 
-                <button class="btn btn-ice" id="upgSpinBtn" onclick="runUpgradeSpin()">
+                <button class="btn btn-ice" id="upgSpinBtn" onclick="runUpgradeSpin()" data-i18n="upg_btn_empty">
                     Выберите подарки для улучшения
                 </button>
             </div>
@@ -1350,11 +1547,11 @@
                     <path d="M0,0 L400,0 L400,2 Q380,14 365,2 Q345,10 330,2 Q310,15 290,2 Q270,10 250,2 Q230,15 210,2 Q190,10 170,2 Q150,15 130,2 Q110,10 90,2 Q70,15 50,2 Q30,10 15,2 L0,2 Z" fill="rgba(186,230,253,0.35)"/>
                 </svg>
                 <div class="head-row">
-                    <div class="head-title"><i class="fas fa-box-open"></i> <span>Мой инвентарь</span></div>
+                    <div class="head-title"><i class="fas fa-box-open"></i> <span data-i18n="inv_title">Мой инвентарь</span></div>
                     <button class="btn btn-glass btn-sm" onclick="loadInventory()"><i class="fas fa-rotate"></i></button>
                 </div>
 
-                <div class="info-callout">
+                <div class="info-callout" data-i18n="inv_desc">
                     Здесь хранятся NFT, купленные на маркете или выигранные в апгрейде. Вы можете вывести подарок на свой Telegram-аккаунт или выставить его на продажу в маркет (комиссия при продаже на маркете — 5%).
                 </div>
 
@@ -1375,20 +1572,20 @@
                 <div class="chat-stream" id="userChatBox"></div>
 
                 <div style="display: flex; gap: 8px;">
-                    <input type="text" id="userMsgInput" placeholder="Напишите сообщение..." style="flex:1; padding:12px 14px; border-radius:14px; border:1px solid var(--border-crystal); background:var(--bg-field); color:var(--text-primary); outline:none;" onkeydown="if(event.key==='Enter') sendUserMessage()">
+                    <input type="text" id="userMsgInput" data-i18n-ph="chat_ph" placeholder="Напишите сообщение..." style="flex:1; padding:12px 14px; border-radius:14px; border:1px solid var(--border-crystal); background:var(--bg-field); color:var(--text-primary); outline:none;" onkeydown="if(event.key==='Enter') sendUserMessage()">
                     <button class="btn btn-ice btn-sm" onclick="sendUserMessage()"><i class="fas fa-paper-plane"></i></button>
                 </div>
             </div>
         </div>
 
         <!-- ============================================================
-             ДОП. СТРАНИЦЫ (СОЗДАНИЕ СДЕЛКИ, МОИ СДЕЛКИ, ОТЗЫВЫ, КОШЕЛЁК, АДМИН)
+             PAGE: CREATE DEAL
              ============================================================ -->
         <div class="page" id="page-create">
             <div class="ice-panel">
                 <div class="head-row">
                     <div class="head-title"><i class="fas fa-plus-circle"></i> <span data-i18n="create_title">Создать сделку (комиссия 0%)</span></div>
-                    <button class="btn btn-glass btn-sm" onclick="showPage('main')">Назад</button>
+                    <button class="btn btn-glass btn-sm" onclick="showPage('main')" data-i18n="back_btn">Назад</button>
                 </div>
 
                 <div class="seg-tabs">
@@ -1400,7 +1597,7 @@
 
                 <form id="dealForm">
                     <div class="field">
-                        <label>Категория</label>
+                        <label data-i18n="cat_lbl">Категория</label>
                         <div class="custom-select" id="csCategory">
                             <div class="cs-trigger" onclick="toggleCustomSelect('csCategory')">
                                 <span id="csCategoryText">NFT / Telegram Gift</span>
@@ -1416,18 +1613,18 @@
                     </div>
 
                     <div class="field">
-                        <label>Название товара</label>
+                        <label data-i18n="prod_lbl">Название товара</label>
                         <input type="text" id="prodInput" placeholder="Plush Pepe #120" required>
                     </div>
 
                     <div class="field" id="nftField">
-                        <label>Ссылка на NFT (t.me/nft/...)</label>
+                        <label data-i18n="nft_link_lbl">Ссылка на NFT (t.me/nft/...)</label>
                         <input type="text" id="nftInput" placeholder="t.me/nft/PlushPepe-120">
                     </div>
 
                     <div style="display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px;">
                         <div class="field">
-                            <label>Валюта</label>
+                            <label data-i18n="curr_lbl">Валюта</label>
                             <div class="custom-select" id="csDealCurr">
                                 <div class="cs-trigger" onclick="toggleCustomSelect('csDealCurr')">
                                     <span id="csDealCurrText">TON</span>
@@ -1444,7 +1641,7 @@
                         </div>
 
                         <div class="field">
-                            <label id="amtInputLabel">Сумма</label>
+                            <label id="amtInputLabel" data-i18n="amt_lbl">Сумма</label>
                             <input type="number" id="amtInput" placeholder="25" min="0.01" step="0.01" required>
                         </div>
                     </div>
@@ -1455,7 +1652,7 @@
                     </div>
 
                     <button type="submit" class="btn btn-ice" id="submitDealBtn">
-                        <i class="fas fa-check-circle"></i> Создать и получить ссылку
+                        <i class="fas fa-check-circle"></i> <span data-i18n="create_submit_btn">Создать и получить ссылку</span>
                     </button>
                 </form>
 
@@ -1463,38 +1660,62 @@
             </div>
         </div>
 
+        <!-- ============================================================
+             PAGE: DEALS
+             ============================================================ -->
         <div class="page" id="page-deals">
             <div class="ice-panel">
                 <div class="head-row">
-                    <div class="head-title"><i class="fas fa-layer-group"></i> <span>Мои сделки</span></div>
+                    <div class="head-title"><i class="fas fa-layer-group"></i> <span data-i18n="hub_deals">Мои сделки</span></div>
                     <button class="btn btn-glass btn-sm" onclick="loadDeals()"><i class="fas fa-rotate"></i></button>
+                </div>
+                <div class="danger-callout" data-i18n="transfer_warning_box">
+                    <b>ВНИМАНИЕ!</b> Передача подарка осуществляется <b>строго на аккаунт @Hladpriemka</b>. В случае передачи подарка на любой другой аккаунт — <b>средства и подарок будут безвозвратно потеряны</b> без возможности компенсации!
                 </div>
                 <div id="dealsContainer"></div>
             </div>
         </div>
 
+        <!-- ============================================================
+             PAGE: REVIEWS
+             ============================================================ -->
         <div class="page" id="page-reviews">
             <div class="ice-panel">
                 <div class="head-row">
-                    <div class="head-title"><i class="fas fa-star"></i> <span>Отзывы о сервисе</span></div>
+                    <div class="head-title"><i class="fas fa-star"></i> <span data-i18n="rev_page_title">Отзывы о сервисе</span></div>
                     <button class="btn btn-glass btn-sm" onclick="loadReviews()"><i class="fas fa-rotate"></i></button>
                 </div>
                 <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; background:rgba(56,189,248,0.12); border:1px solid var(--border-highlight); border-radius:16px; margin-bottom:12px;">
                     <div>
                         <div style="font-family:'Unbounded',sans-serif; font-size:19px; font-weight:800; color:var(--gold-star);" id="avgRatingText">4.9 ★</div>
-                        <div style="font-size:11px; color:var(--text-secondary);" id="reviewsCountText">Загрузка...</div>
+                        <div style="font-size:11px; color:var(--text-secondary);" id="reviewsCountText">...</div>
                     </div>
                     <div style="font-size:11px; color:var(--arctic-ice); font-weight:700;">@hladicebot</div>
                 </div>
+
+                <div class="quick-col-strip" id="reviewCurrFilterStrip" style="margin-bottom: 12px;">
+                    <button type="button" class="col-pill active" onclick="setReviewCurrencyFilter('ALL', this)" data-i18n="rev_all_btn">Все</button>
+                    <button type="button" class="col-pill" onclick="setReviewCurrencyFilter('STARS', this)">STARS</button>
+                    <button type="button" class="col-pill" onclick="setReviewCurrencyFilter('TON', this)">TON</button>
+                    <button type="button" class="col-pill" onclick="setReviewCurrencyFilter('RUB', this)">RUB</button>
+                    <button type="button" class="col-pill" onclick="setReviewCurrencyFilter('UAH', this)">UAH</button>
+                </div>
+
                 <div id="reviewFormBlock" style="margin-bottom: 12px;"></div>
                 <div id="reviewsListContainer"></div>
             </div>
         </div>
 
+        <!-- ============================================================
+             PAGE: BALANCE / WALLET
+             ============================================================ -->
         <div class="page" id="page-balance">
             <div class="ice-panel">
                 <div class="head-row">
-                    <div class="head-title"><i class="fas fa-wallet"></i> <span>Кошелёк Hlad Ice</span></div>
+                    <div class="head-title"><i class="fas fa-wallet"></i> <span data-i18n="wallet_title">Кошелёк Hlad Ice</span></div>
+                    <button class="btn btn-emerald btn-sm" onclick="openTopupModal()">
+                        <i class="fas fa-plus"></i> <span data-i18n="topup_btn">Пополнить</span>
+                    </button>
                 </div>
 
                 <div class="card-3d-stage" id="card3dStage">
@@ -1528,12 +1749,20 @@
                     <input type="text" id="withdrawReq" placeholder="@username">
                 </div>
 
-                <button class="btn btn-ice" onclick="handleWithdrawClick()">
-                    <i class="fas fa-arrow-up-right-from-square"></i> Вывести средства
-                </button>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+                    <button class="btn btn-emerald" onclick="openTopupModal()">
+                        <i class="fas fa-circle-plus"></i> <span data-i18n="topup_btn_full">Пополнить</span>
+                    </button>
+                    <button class="btn btn-ice" onclick="handleWithdrawClick()">
+                        <i class="fas fa-arrow-up-right-from-square"></i> <span data-i18n="withdraw_btn">Вывести</span>
+                    </button>
+                </div>
             </div>
         </div>
 
+        <!-- ============================================================
+             PAGE: ADMIN
+             ============================================================ -->
         <div class="page" id="page-admin">
             <div class="ice-panel">
                 <div class="head-row">
@@ -1549,7 +1778,7 @@
         </footer>
     </div>
 
-    <!-- НИЖНЯЯ ПАНЕЛЬ (5 КНОПОК) -->
+    <!-- НИЖНЯЯ ПАНЕЛЬ -->
     <nav class="dock-nav">
         <button class="dock-item active" data-page="main" onclick="showPage('main')"><i class="fas fa-house"></i><span data-i18n="nav_home">Главная</span></button>
         <button class="dock-item" data-page="market" onclick="showPage('market')"><i class="fas fa-store"></i><span data-i18n="nav_market">Маркет</span></button>
@@ -1564,7 +1793,16 @@
 
     <script>
         // ============================================================
-        // 1. СНЕГОПАД
+        // 0. ЗИМНИЙ ЭКРАН ЗАГРУЗКИ
+        // ============================================================
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('winterSplashScreen')?.classList.add('hidden');
+            }, 1350);
+        });
+
+        // ============================================================
+        // 1. СНЕГОПАД И ДИНАМИЧЕСКИЙ ОНЛАЙН (3000 - 10000)
         // ============================================================
         (function initSnow() {
             const canvas = document.getElementById('snowCanvas');
@@ -1610,8 +1848,20 @@
             draw();
         })();
 
+        (function initDynamicOnline() {
+            let currentOnline = Math.floor(Math.random() * (8900 - 4200 + 1)) + 4200;
+            const el = document.getElementById('onlineCount');
+            if (el) el.textContent = currentOnline;
+
+            setInterval(() => {
+                const delta = Math.floor(Math.random() * 290) - 140;
+                currentOnline = Math.max(3050, Math.min(9950, currentOnline + delta));
+                if (el) el.textContent = currentOnline;
+            }, 3800);
+        })();
+
         // ============================================================
-        // 2. КОНФИГ И ПЕРЕВОДЫ
+        // 2. КОНФИГ И ПОЛНАЯ ЛОКАЛИЗАЦИЯ (RU / EN)
         // ============================================================
         const CONFIG = {
             API_BASE: window.location.origin.startsWith('http') ? window.location.origin : 'https://bot-1795612426-1404-uhffhbafvbfb.bothost.tech',
@@ -1650,7 +1900,9 @@
                 buy_sub: 'Сделка с продавцом',
                 hub_deals: 'Мои сделки',
                 hub_wallet: 'Кошелёк',
+                hub_wallet_sub: '4 валюты',
                 hub_reviews: 'Отзывы',
+                adm_open_btn: 'Открыть админ-панель (Пользователи / Чаты / Маркет / Логи)',
                 safety_title: 'Защита сделок и маркета',
                 t1_h: 'Заморозка оплаты',
                 t1_p: 'Средства удерживаются до подтверждения получения покупателем.',
@@ -1660,19 +1912,60 @@
                 t3_p: 'Передача NFT проходит строго через @Hladpriemka.',
                 t4_h: 'Поддержка 24/7',
                 t4_p: 'Помощь по любым вопросам: @Hladpriemka.',
-                guide_title: 'Как правильно создать сделку',
-                g1: 'Выберите роль (Продавец или Покупатель), укажите товар, ссылку на NFT, валюту, сумму (от 100 STARS) и @username собеседника.',
-                g2: 'Перешлите ссылку на сделку из бота второму участнику. Как только оба зайдут в сделку, откроется оплата.',
-                g3: 'Продавец передаёт NFT на @Hladpriemka, покупатель подтверждает получение — средства зачисляются продавцу.',
+                transfer_guide_title: 'Как правильно передать NFT подарок',
+                transfer_warning_box: 'ВНИМАНИЕ! Передача подарка осуществляется строго на аккаунт @Hladpriemka. В случае передачи подарка на любой другой аккаунт — средства и подарок будут безвозвратно потеряны без возможности компенсации!',
+                tg_step1: 'После оплаты сделки покупателем откройте свой профиль Telegram → раздел «Подарки» и выберите нужный NFT-подарок.',
+                tg_step2: 'Нажмите «Передать» (Transfer), в поиске получателя введите точный юзернейм @Hladpriemka (проверьте каждую букву!) и подтвердите отправку.',
+                tg_step3: 'Вернитесь в раздел «Мои сделки», нажмите «Я передал», подождите 3 секунды, протяните свайп-плашку и подтвердите отправку.',
                 active_deals: 'Активные сделки',
                 reviews_preview: 'Отзывы участников',
                 market_title: 'Маркет NFT',
+                mkt_tab_nft: 'NFT Подарки',
+                mkt_tab_acc: 'Игровые аккаунты',
+                mkt_search_ph: 'Поиск подарка, модели или #номера...',
+                flt_gift_lbl: 'Подарок',
+                flt_gift_all: 'Все подарки',
+                flt_model_lbl: 'Модель',
+                flt_model_all: 'Все модели',
+                sort_new: 'Недавние',
+                sort_cheap: 'Дешевле',
+                sort_exp: 'Дороже',
+                fp_all: 'Все игры',
+                fp_search_ph: 'Поиск по скинам, уровню, кубкам...',
+                upg_title: 'Апгрейд подарков',
+                upg_core_pick: 'ВЫБЕРИТЕ ПОДАРКИ\nДЛЯ УЛУЧШЕНИЯ',
+                upg_hint_default: 'Выберите ваш подарок — цель на 50% подберётся автоматически',
+                upg_mode_inv: 'Из инвентаря',
+                upg_mode_bal: 'С баланса кошелька',
+                upg_pick_left: 'Выберите\nподарки',
+                upg_pick_left_sub: 'Из вашего инвентаря',
+                upg_pick_right: 'Выберите цель',
+                upg_pick_right_sub: 'Автоподбор 50%',
+                upg_btn_empty: 'Выберите подарки для улучшения',
+                inv_title: 'Мой инвентарь',
+                inv_desc: 'Здесь хранятся NFT, купленные на маркете или выигранные в апгрейде. Вы можете вывести подарок на свой Telegram-аккаунт или выставить его на продажу в маркет (комиссия при продаже на маркете — 5%).',
                 all_btn: 'Все',
+                back_btn: 'Назад',
                 create_title: 'Создать сделку (комиссия 0%)',
+                cat_lbl: 'Категория',
+                prod_lbl: 'Название товара',
+                nft_link_lbl: 'Ссылка на NFT (t.me/nft/...)',
+                curr_lbl: 'Валюта',
+                amt_lbl: 'Сумма',
+                create_submit_btn: 'Создать и получить ссылку',
                 hint_seller: 'Вы создаёте сделку как <b>продавец</b>. Ссылка придёт вам в бота — покупатель сможет оплатить сделку только после входа по ней.',
                 hint_buyer: 'Вы создаёте сделку как <b>покупатель</b>. Ссылка придёт в бота — продавец должен зайти по ней, после чего откроется оплата.',
+                rev_page_title: 'Отзывы о сервисе',
+                rev_all_btn: 'Все',
+                wallet_title: 'Кошелёк Hlad Ice',
+                topup_btn: 'Пополнить',
+                topup_btn_full: 'Пополнить',
+                withdraw_btn: 'Вывести',
                 chat_title: 'Чат с поддержкой',
+                chat_ph: 'Напишите сообщение...',
                 privacy_link: 'Политика конфиденциальности',
+                ban_title: 'Аккаунт заблокирован',
+                ban_support: 'Связаться с поддержкой @Hladpriemka',
                 nav_home: 'Главная',
                 nav_market: 'Маркет',
                 nav_upgrade: 'Апгрейд',
@@ -1693,7 +1986,9 @@
                 buy_sub: 'Deal with a seller',
                 hub_deals: 'My Deals',
                 hub_wallet: 'Wallet',
+                hub_wallet_sub: '4 currencies',
                 hub_reviews: 'Reviews',
+                adm_open_btn: 'Open Admin Panel (Users / Chats / Market / Logs)',
                 safety_title: 'Deal & Market Protection',
                 t1_h: 'Payment Freeze',
                 t1_p: 'Funds are held safely until receipt is confirmed.',
@@ -1703,19 +1998,60 @@
                 t3_p: 'NFT transfers go strictly through @Hladpriemka.',
                 t4_h: '24/7 Support',
                 t4_p: 'Fast help on any issue: @Hladpriemka.',
-                guide_title: 'How to Create a Deal',
-                g1: 'Select your role, enter item title, NFT link, currency, amount (min 100 STARS), and partner @username.',
-                g2: 'Forward the deal link from the bot to your partner. Payment unlocks once both enter.',
-                g3: 'Seller sends NFT to @Hladpriemka, buyer confirms receipt — funds are credited to the seller.',
+                transfer_guide_title: 'How to Transfer an NFT Gift Safely',
+                transfer_warning_box: 'WARNING! Gift transfers must be sent strictly to @Hladpriemka. If you transfer a gift to any other account, your funds and gift will be permanently lost without refund!',
+                tg_step1: 'Once the buyer pays for the deal, open your Telegram profile → Gifts section and select the required NFT gift.',
+                tg_step2: 'Tap "Transfer", search for the exact username @Hladpriemka (check every letter!) and confirm sending.',
+                tg_step3: 'Return to "My Deals", tap "I transferred", wait 3 seconds, slide the swipe bar and confirm the transfer.',
                 active_deals: 'Active deals',
                 reviews_preview: 'User Reviews',
                 market_title: 'NFT Market',
+                mkt_tab_nft: 'NFT Gifts',
+                mkt_tab_acc: 'Game Accounts',
+                mkt_search_ph: 'Search gift, model or #number...',
+                flt_gift_lbl: 'Gift',
+                flt_gift_all: 'All gifts',
+                flt_model_lbl: 'Model',
+                flt_model_all: 'All models',
+                sort_new: 'Recent',
+                sort_cheap: 'Cheapest',
+                sort_exp: 'Expensive',
+                fp_all: 'All games',
+                fp_search_ph: 'Search skins, level, trophies...',
+                upg_title: 'Gift Upgrade',
+                upg_core_pick: 'SELECT GIFTS\nTO UPGRADE',
+                upg_hint_default: 'Select your gift — a 50% target will be picked automatically',
+                upg_mode_inv: 'From Inventory',
+                upg_mode_bal: 'From Balance',
+                upg_pick_left: 'Select\ngifts',
+                upg_pick_left_sub: 'From your inventory',
+                upg_pick_right: 'Select target',
+                upg_pick_right_sub: 'Auto-pick 50%',
+                upg_btn_empty: 'Select gifts to upgrade',
+                inv_title: 'My Inventory',
+                inv_desc: 'NFTs bought on the market or won in Upgrade are stored here. You can withdraw them to your Telegram account or list them on the market (5% market fee).',
                 all_btn: 'All',
+                back_btn: 'Back',
                 create_title: 'Create Deal (0% fee)',
+                cat_lbl: 'Category',
+                prod_lbl: 'Item Title',
+                nft_link_lbl: 'NFT Link (t.me/nft/...)',
+                curr_lbl: 'Currency',
+                amt_lbl: 'Amount',
+                create_submit_btn: 'Create & Get Link',
                 hint_seller: 'You are creating a deal as <b>Seller</b>. Payment unlocks once the buyer joins via the link.',
                 hint_buyer: 'You are creating a deal as <b>Buyer</b>. Payment unlocks once the seller joins via the link.',
+                rev_page_title: 'Service Reviews',
+                rev_all_btn: 'All',
+                wallet_title: 'Hlad Ice Wallet',
+                topup_btn: 'Top Up',
+                topup_btn_full: 'Top Up',
+                withdraw_btn: 'Withdraw',
                 chat_title: 'Support Chat',
+                chat_ph: 'Write a message...',
                 privacy_link: 'Privacy Policy',
+                ban_title: 'Account Banned',
+                ban_support: 'Contact Support @Hladpriemka',
                 nav_home: 'Home',
                 nav_market: 'Market',
                 nav_upgrade: 'Upgrade',
@@ -1730,25 +2066,38 @@
 
         function applyTranslations() {
             document.getElementById('langBtn').textContent = currentLang.toUpperCase();
+            document.getElementById('splashSubText').textContent = currentLang === 'en'
+                ? 'Preparing Arctic Market & Escrow Protection...'
+                : 'Подготовка ледяного маркета и защиты сделок...';
+
             document.querySelectorAll('[data-i18n]').forEach(el => {
                 const k = el.getAttribute('data-i18n');
-                if (I18N[currentLang][k]) el.textContent = I18N[currentLang][k];
+                if (I18N[currentLang][k]) {
+                    if (k === 'transfer_warning_box') el.innerHTML = I18N[currentLang][k];
+                    else el.textContent = I18N[currentLang][k];
+                }
+            });
+            document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+                const k = el.getAttribute('data-i18n-ph');
+                if (I18N[currentLang][k]) el.placeholder = I18N[currentLang][k];
             });
             setCreatorRole(creatorRole);
             selectCardCurrency(selectedCardCurr);
             renderReviewsUI();
+            renderDeals();
+            renderQuickDeals();
+            renderMarketGrid();
         }
 
         async function toggleLang() {
             currentLang = currentLang === 'ru' ? 'en' : 'ru';
             localStorage.setItem('hg_lang', currentLang);
             applyTranslations();
-            renderDeals();
             await apiCall('/api/set_language', { lang: currentLang });
         }
 
         // ============================================================
-        // 3. ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ
+        // 3. ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ, ПОПОЛНЕНИЕ И ГАЙД ПЕРЕДАЧИ
         // ============================================================
         let selectedVerificationMethod = localStorage.getItem('hg_verif_method') || 'deals_2';
 
@@ -1758,6 +2107,47 @@
             document.querySelectorAll('.verif-option-card').forEach(el => {
                 el.classList.toggle('selected', el.getAttribute('data-vmethod') === methodId);
             });
+        }
+
+        function openTopupModal() {
+            const isEn = currentLang === 'en';
+            showModal(`
+                <div style="text-align:center; margin-bottom:12px;">
+                    <div style="font-size:36px; color:var(--emerald); margin-bottom:6px;"><i class="fas fa-circle-plus"></i></div>
+                    <h3>${isEn ? 'Top Up Wallet Balance' : 'Пополнение баланса Hlad Ice'}</h3>
+                </div>
+                <div class="info-callout">
+                    ${isEn
+                        ? 'To top up your balance in <b>STARS, TON, RUB or UAH</b>, message our official operator <b>@Hladpriemka</b> and specify:<br><br>1. Which currency you want to deposit<br>2. The exact deposit amount<br>3. Your Telegram ID: <code>' + user.id + '</code>'
+                        : 'Для пополнения баланса в <b>STARS, TON, RUB или UAH</b> напишите на официальный аккаунт <b>@Hladpriemka</b> и укажите:<br><br>1. В какой валюте хотите пополнить баланс<br>2. Точную сумму пополнения<br>3. Ваш Telegram ID: <code>' + user.id + '</code>'
+                    }
+                </div>
+                <button class="btn btn-emerald" style="margin-bottom:8px;" onclick="closeModal(); openTg('Hladpriemka');">
+                    <i class="fab fa-telegram"></i> ${isEn ? 'Message @Hladpriemka' : 'Написать на @Hladpriemka'}
+                </button>
+                <button class="btn btn-glass" onclick="closeModal()">${isEn ? 'Close' : 'Закрыть'}</button>
+            `);
+        }
+
+        function openTransferGuideModal() {
+            const isEn = currentLang === 'en';
+            showModal(`
+                <h3 style="margin-bottom:10px; color:var(--arctic-ice);">${isEn ? 'Step-by-Step NFT Transfer Guide' : 'Инструкция по передаче NFT подарка'}</h3>
+                <div class="danger-callout">
+                    ${isEn
+                        ? '<b>STRICT RULE:</b> Send gifts ONLY to <b>@Hladpriemka</b>. Sending a gift to any other user results in <b>permanent loss of funds and the gift</b>.'
+                        : '<b>СТРОГОЕ ПРАВИЛО:</b> Отправляйте подарки ТОЛЬКО на аккаунт <b>@Hladpriemka</b>. При отправке на любой другой аккаунт <b>средства и подарок будут утеряны безвозвратно</b>.'
+                    }
+                </div>
+                <div style="font-size:12.5px; color:var(--text-secondary); line-height:1.55; margin-bottom:14px;">
+                    <p style="margin-bottom:8px;"><b>1.</b> ${isEn ? 'Open Telegram → My Profile → Gifts tab.' : 'Откройте Telegram → Мой профиль → вкладка «Подарки».'}</p>
+                    <p style="margin-bottom:8px;"><b>2.</b> ${isEn ? 'Tap the NFT gift participating in the deal and press "Transfer".' : 'Нажмите на NFT-подарок из сделки и выберите кнопку «Передать» (Transfer).'}</p>
+                    <p style="margin-bottom:8px;"><b>3.</b> ${isEn ? 'Enter @Hladpriemka as recipient and confirm the transfer.' : 'Введите получателя @Hladpriemka и подтвердите передачу подарка.'}</p>
+                    <p><b>4.</b> ${isEn ? 'Return to "My Deals", tap "I transferred", wait 3 seconds, slide the swipe bar and confirm.' : 'Вернитесь в «Мои сделки», нажмите «Я передал», подождите 3 секунды, протяните свайп и подтвердите.'}</p>
+                </div>
+                <button class="btn btn-ice" style="margin-bottom:8px;" onclick="closeModal(); openSendGiftToEscrow();">${isEn ? 'Open @Hladpriemka' : 'Открыть @Hladpriemka'}</button>
+                <button class="btn btn-glass" onclick="closeModal()">${isEn ? 'Got it' : 'Понятно'}</button>
+            `);
         }
 
         function openPrivacyPolicy() {
@@ -1772,12 +2162,11 @@
                 </div>
                 <div style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.6;">
                     <p style="margin-bottom: 10px;"><b>1. Общие положения и комиссии</b><br>
-                    • Сервис <b>Hlad Ice</b> (@hladicebot) предоставляет платформу для проведения безопасных сделок на NFT и цифровые товары, а также встроенный маркет.<br>
-                    • Все прямые сделки между участниками проводятся <b>без комиссии (0%)</b>.<br>
-                    • При продаже NFT-подарка из личного инвентаря на общем маркете удерживается комиссия площадки <b>5%</b> от суммы продажи.</p>
+                    • Прямые сделки между участниками проводятся <b>без комиссии (0%)</b>.<br>
+                    • При продаже NFT-подарка из личного инвентаря на маркете удерживается комиссия площадки <b>5%</b>.</p>
 
                     <p style="margin-bottom: 10px;"><b>2. Передача NFT и сохранность средств</b><br>
-                    Передача всех NFT и Telegram-подарков в рамках сделок осуществляется <b>строго на официальный аккаунт приёма @Hladpriemka</b>.</p>
+                    Передача всех NFT осуществляется <b>строго на официальный аккаунт приёма @Hladpriemka</b>. При отправке на иной аккаунт средства и подарок теряются безвозвратно.</p>
 
                     <p style="margin-bottom: 8px;"><b>3. Способы прохождения верификации</b></p>
 
@@ -1866,13 +2255,16 @@
                     amtInput.min = '100';
                     amtInput.step = '1';
                     amtInput.placeholder = '100';
-                    if (amtLabel) amtLabel.textContent = 'Сумма (мин. 100 STARS)';
+                    if (amtLabel) amtLabel.textContent = currentLang === 'en' ? 'Amount (min 100 STARS)' : 'Сумма (мин. 100 STARS)';
                 } else {
                     amtInput.min = '0.01';
                     amtInput.step = '0.01';
                     amtInput.placeholder = '25';
-                    if (amtLabel) amtLabel.textContent = 'Сумма';
+                    if (amtLabel) amtLabel.textContent = t('amt_lbl');
                 }
+            } else if (selectId === 'csAdmCurr') {
+                document.getElementById('admCurr').value = value;
+                document.getElementById('csAdmCurrText').textContent = label;
             }
         }
 
@@ -1890,7 +2282,7 @@
                 });
                 const json = await res.json();
                 if (json && json.banned) {
-                    document.getElementById('bannedReasonText').textContent = 'Причина: ' + (json.ban_reason || 'Нарушение правил сервиса');
+                    document.getElementById('bannedReasonText').textContent = (currentLang === 'en' ? 'Reason: ' : 'Причина: ') + (json.ban_reason || 'Нарушение правил сервиса');
                     document.getElementById('bannedOverlay').style.display = 'flex';
                 }
                 return json;
@@ -1973,11 +2365,15 @@
             document.getElementById('tabSeller').classList.toggle('active', role === 'seller');
             document.getElementById('tabBuyer').classList.toggle('active', role === 'buyer');
             document.getElementById('roleHint').innerHTML = role === 'seller' ? t('hint_seller') : t('hint_buyer');
-            document.getElementById('partnerLbl').textContent = role === 'seller' ? '@username покупателя' : '@username продавца';
+            if (currentLang === 'en') {
+                document.getElementById('partnerLbl').textContent = role === 'seller' ? 'Buyer @username' : 'Seller @username';
+            } else {
+                document.getElementById('partnerLbl').textContent = role === 'seller' ? '@username покупателя' : '@username продавца';
+            }
         }
 
         // ============================================================
-        // 6. МАРКЕТ NFT + ИГРОВЫЕ АККАУНТЫ FUNPAY
+        // 6. МАРКЕТ NFT + ЖИВОЙ ПОИСКОВИК + FUNPAY АККАУНТЫ
         // ============================================================
         let marketItems = [];
         let marketCollectionsList = [];
@@ -1985,6 +2381,7 @@
         let selectedFilterCollections = [];
         let selectedFilterModels = [];
         let activeMarketSort = 'newest';
+        let marketSearchQuery = '';
         let isMarketActionBusy = false;
 
         let funpayAccounts = [];
@@ -2000,9 +2397,23 @@
             }
         }
 
+        function onMarketSearchInput() {
+            const inp = document.getElementById('marketSearchInput');
+            const clr = document.getElementById('marketSearchClearBtn');
+            marketSearchQuery = (inp?.value || '').trim().toLowerCase();
+            if (clr) clr.style.display = marketSearchQuery ? 'block' : 'none';
+            renderMarketGrid();
+        }
+
+        function clearMarketSearch() {
+            const inp = document.getElementById('marketSearchInput');
+            if (inp) inp.value = '';
+            onMarketSearchInput();
+        }
+
         async function loadFunpayAccounts() {
             const box = document.getElementById('funpayAccountsContainer');
-            if (box) box.innerHTML = `<div style="text-align:center; padding:24px; color:var(--text-muted);">Загрузка актуальных аккаунтов с FunPay...</div>`;
+            if (box) box.innerHTML = `<div style="text-align:center; padding:24px; color:var(--text-muted);">${currentLang === 'en' ? 'Loading FunPay accounts...' : 'Загрузка актуальных аккаунтов с FunPay...'}</div>`;
             const res = await apiCall('/api/funpay_accounts', { game: activeFunpayGame });
             if (res.success) {
                 funpayAccounts = res.items || [];
@@ -2027,7 +2438,7 @@
             });
 
             if (!list.length) {
-                box.innerHTML = `<div style="text-align:center; padding:24px; color:var(--text-muted); font-size:13px;">Аккаунты по вашему запросу не найдены</div>`;
+                box.innerHTML = `<div style="text-align:center; padding:24px; color:var(--text-muted); font-size:13px;">${currentLang === 'en' ? 'No accounts found' : 'Аккаунты по вашему запросу не найдены'}</div>`;
                 return;
             }
 
@@ -2047,7 +2458,7 @@
                                 <div style="font-size:14px; font-weight:800; color:var(--gold-star);">★ ${p.STARS} STARS <span style="color:var(--arctic-ice); font-size:12px;">(${p.RUB} ₽)</span></div>
                                 <div style="font-size:10.5px; color:var(--text-muted);">${p.TON} TON • ${p.UAH} ₴</div>
                             </div>
-                            <button class="btn btn-ice btn-sm" onclick="openFunpayBuyModal('${acc.id}')">Купить</button>
+                            <button class="btn btn-ice btn-sm" onclick="openFunpayBuyModal('${acc.id}')">${currentLang === 'en' ? 'Buy' : 'Купить'}</button>
                         </div>
                     </div>
                 `;
@@ -2059,10 +2470,12 @@
             if (!acc) return;
             const p = acc.prices || {};
             showModal(`
-                <h3 style="margin-bottom:8px;">Покупка аккаунта ${esc(acc.game)}</h3>
+                <h3 style="margin-bottom:8px;">${currentLang === 'en' ? 'Buy Account' : 'Покупка аккаунта'} ${esc(acc.game)}</h3>
                 <div class="info-callout">
                     <b>${esc(acc.title)}</b><br><br>
-                    Выберите валюту оплаты с вашего баланса. После оплаты данные от аккаунта передаются через официального гаранта <b>@Hladpriemka</b>.
+                    ${currentLang === 'en'
+                        ? 'Choose payment currency from your wallet. Account credentials are delivered via @Hladpriemka.'
+                        : 'Выберите валюту оплаты с вашего баланса. После оплаты данные от аккаунта передаются через официального гаранта <b>@Hladpriemka</b>.'}
                 </div>
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
                     <button class="btn btn-ice btn-sm" style="width:100%;" onclick="executeFunpayBuy('${acc.id}', 'STARS')">★ ${p.STARS} STARS</button>
@@ -2070,7 +2483,7 @@
                     <button class="btn btn-glass btn-sm" style="width:100%;" onclick="executeFunpayBuy('${acc.id}', 'TON')">${p.TON} TON</button>
                     <button class="btn btn-glass btn-sm" style="width:100%;" onclick="executeFunpayBuy('${acc.id}', 'UAH')">${p.UAH} UAH</button>
                 </div>
-                <button class="btn btn-glass" onclick="closeModal()">Отмена</button>
+                <button class="btn btn-glass" onclick="closeModal()">${currentLang === 'en' ? 'Cancel' : 'Отмена'}</button>
             `);
         }
 
@@ -2078,12 +2491,12 @@
             closeModal();
             const res = await apiCall('/api/funpay_buy', { account_id: accId, currency });
             if (res.success) {
-                showToast('Аккаунт оплачен! Сделка #' + res.deal_id + ' создана.');
+                showToast((currentLang === 'en' ? 'Account paid! Deal #' : 'Аккаунт оплачен! Сделка #') + res.deal_id);
                 await loadBalance();
                 await loadDeals();
                 showPage('deals');
             } else {
-                showToast(res.error || 'Ошибка покупки');
+                showToast(res.error || 'Error');
             }
         }
 
@@ -2091,6 +2504,7 @@
             selectedFilterCollections = [];
             selectedFilterModels = [];
             activeMarketSort = 'newest';
+            clearMarketSearch();
             document.querySelectorAll('.sort-segmented .sort-seg-btn').forEach(p => p.classList.remove('active'));
             document.getElementById('sort-newest')?.classList.add('active');
             loadMarket();
@@ -2109,11 +2523,8 @@
                 selectedFilterModels = [];
             } else {
                 const idx = selectedFilterCollections.indexOf(colName);
-                if (idx >= 0) {
-                    selectedFilterCollections.splice(idx, 1);
-                } else {
-                    selectedFilterCollections = [colName];
-                }
+                if (idx >= 0) selectedFilterCollections.splice(idx, 1);
+                else selectedFilterCollections = [colName];
                 selectedFilterModels = [];
             }
             loadMarket();
@@ -2145,10 +2556,10 @@
                     colBtn.classList.add('active-filter');
                     colLbl.textContent = selectedFilterCollections.length === 1
                         ? selectedFilterCollections[0]
-                        : `Выбрано: ${selectedFilterCollections.length}`;
+                        : `${selectedFilterCollections.length}`;
                 } else {
                     colBtn.classList.remove('active-filter');
-                    colLbl.textContent = 'Все подарки';
+                    colLbl.textContent = t('flt_gift_all');
                 }
 
                 const modBtn = document.getElementById('btnFilterModel');
@@ -2157,15 +2568,15 @@
                     modBtn.classList.add('active-filter');
                     modLbl.textContent = selectedFilterModels.length === 1
                         ? selectedFilterModels[0]
-                        : `Выбрано: ${selectedFilterModels.length}`;
+                        : `${selectedFilterModels.length}`;
                 } else {
                     modBtn.classList.remove('active-filter');
-                    modLbl.textContent = 'Все модели';
+                    modLbl.textContent = t('flt_model_all');
                 }
 
                 if (res.rates) {
                     document.getElementById('marketRateInfo').innerHTML =
-                        `<span>Курс: 1 ★ = 1.4 ₽ • 1 TON ≈ ${res.rates.ton_to_rub} ₽</span><span>${marketItems.length} лотов</span>`;
+                        `<span>1 ★ = 1.4 ₽ • 1 TON ≈ ${res.rates.ton_to_rub} ₽</span><span>${marketItems.length} lots</span>`;
                 }
 
                 renderQuickCollectionStrip();
@@ -2177,7 +2588,8 @@
             const strip = document.getElementById('quickCollectionStrip');
             if (!strip) return;
             const allActive = selectedFilterCollections.length === 0 ? 'active' : '';
-            let html = `<button type="button" class="col-pill ${allActive}" onclick="toggleQuickCollection('')">Все (${marketCollectionsList.reduce((a, b) => a + b.count, 0)})</button>`;
+            const allLbl = currentLang === 'en' ? 'All' : 'Все';
+            let html = `<button type="button" class="col-pill ${allActive}" onclick="toggleQuickCollection('')">${allLbl} (${marketCollectionsList.reduce((a, b) => a + b.count, 0)})</button>`;
 
             html += marketCollectionsList.map(c => {
                 const isAct = selectedFilterCollections.includes(c.name) ? 'active' : '';
@@ -2193,7 +2605,7 @@
 
         function openCollectionFilterModal() {
             if (!marketCollectionsList.length) {
-                showToast('Маркет пока пуст');
+                showToast(currentLang === 'en' ? 'Market is empty' : 'Маркет пока пуст');
                 return;
             }
             const cardsHtml = marketCollectionsList.map(c => {
@@ -2203,7 +2615,7 @@
                         <img src="${esc(c.image)}" onerror="this.style.display='none'">
                         <div class="vo-card-info">
                             <b>${esc(c.name)}</b>
-                            <small>${c.count} шт.</small>
+                            <small>${c.count}</small>
                         </div>
                     </div>
                 `;
@@ -2211,13 +2623,11 @@
 
             showModal(`
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                    <h3>Выбор подарков</h3>
-                    <button class="btn btn-glass btn-sm" onclick="selectedFilterCollections=[]; selectedFilterModels=[]; closeModal(); loadMarket();">Сбросить</button>
+                    <h3>${t('flt_gift_lbl')}</h3>
+                    <button class="btn btn-glass btn-sm" onclick="selectedFilterCollections=[]; selectedFilterModels=[]; closeModal(); loadMarket();">${currentLang === 'en' ? 'Reset' : 'Сбросить'}</button>
                 </div>
-                <div class="visual-option-grid">
-                    ${cardsHtml}
-                </div>
-                <button class="btn btn-ice" onclick="closeModal(); loadMarket();">Показать выбранные</button>
+                <div class="visual-option-grid">${cardsHtml}</div>
+                <button class="btn btn-ice" onclick="closeModal(); loadMarket();">${currentLang === 'en' ? 'Apply' : 'Показать выбранные'}</button>
             `);
         }
 
@@ -2235,7 +2645,7 @@
 
         function openModelFilterModal() {
             if (!marketModelsList.length) {
-                showToast('Список моделей пока пуст');
+                showToast(currentLang === 'en' ? 'No models yet' : 'Список моделей пока пуст');
                 return;
             }
             const cardsHtml = marketModelsList.map(m => {
@@ -2245,7 +2655,7 @@
                         <img src="${esc(m.image)}" onerror="this.style.display='none'">
                         <div class="vo-card-info">
                             <b>${esc(m.name)}</b>
-                            <small>${esc(m.collection)} • ${m.count} шт.</small>
+                            <small>${esc(m.collection)} • ${m.count}</small>
                         </div>
                     </div>
                 `;
@@ -2253,13 +2663,11 @@
 
             showModal(`
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                    <h3>Выбор моделей</h3>
-                    <button class="btn btn-glass btn-sm" onclick="selectedFilterModels=[]; closeModal(); loadMarket();">Сбросить</button>
+                    <h3>${t('flt_model_lbl')}</h3>
+                    <button class="btn btn-glass btn-sm" onclick="selectedFilterModels=[]; closeModal(); loadMarket();">${currentLang === 'en' ? 'Reset' : 'Сбросить'}</button>
                 </div>
-                <div class="visual-option-grid">
-                    ${cardsHtml}
-                </div>
-                <button class="btn btn-ice" onclick="closeModal(); loadMarket();">Применить модели</button>
+                <div class="visual-option-grid">${cardsHtml}</div>
+                <button class="btn btn-ice" onclick="closeModal(); loadMarket();">${currentLang === 'en' ? 'Apply' : 'Применить модели'}</button>
             `);
         }
 
@@ -2282,12 +2690,18 @@
             const grid = document.getElementById('marketGrid');
             if (!grid) return;
 
-            if (!marketItems.length) {
-                grid.innerHTML = `<div style="grid-column: 1 / -1; text-align:center; padding:28px; color:var(--text-muted); font-size:13px;">По выбранным фильтрам подарков нет. Нажмите кнопку обновления сверху, чтобы сбросить фильтры.</div>`;
+            const filtered = marketItems.filter(it => {
+                if (!marketSearchQuery) return true;
+                const hay = `${it.name || ''} #${it.number || ''} ${it.model || ''} ${it.backdrop || ''}`.toLowerCase();
+                return hay.includes(marketSearchQuery);
+            });
+
+            if (!filtered.length) {
+                grid.innerHTML = `<div style="grid-column: 1 / -1; text-align:center; padding:28px; color:var(--text-muted); font-size:13px;">${currentLang === 'en' ? 'No gifts found. Reset filters to see all.' : 'По вашему запросу подарков нет. Нажмите кнопку сброса сверху.'}</div>`;
                 return;
             }
 
-            grid.innerHTML = marketItems.map(item => {
+            grid.innerHTML = filtered.map(item => {
                 const p = item.prices || {};
                 const stars = p.STARS || item.stars_price || 100;
                 const rub = p.RUB || Math.round(stars * 1.4);
@@ -2298,7 +2712,7 @@
                 return `
                     <div class="nft-tile" onclick="openMarketItemModal('${item.id}')">
                         <div class="nft-tile-art">
-                            ${isOwn ? `<span class="nft-owner-badge">Ваш лот</span>` : ''}
+                            ${isOwn ? `<span class="nft-owner-badge">${currentLang === 'en' ? 'Your lot' : 'Ваш лот'}</span>` : ''}
                             <span class="nft-num-badge">#${esc(String(item.number))}</span>
                             <img src="${esc(item.image_url)}" alt="${esc(item.name)}" onerror="this.src='${fallbackImg}'">
                             <div class="nft-model-tag">${esc(item.model || 'Original')}</div>
@@ -2322,22 +2736,25 @@
             const cleanSlug = (item.slug || item.name || 'gift').toLowerCase().replace(/[^a-z0-9]/g, '');
             const fallbackImg = `https://nft.fragment.com/gift/${cleanSlug}-${esc(String(item.number))}.medium.jpg`;
             const isOwn = isOwnMarketItem(item);
+            const isEn = currentLang === 'en';
 
             const actionControls = isOwn
                 ? `
                     <div class="info-callout" style="border-color: var(--emerald); margin-bottom: 10px;">
-                        Этот подарок выставлен вами на продажу за <b>★ ${p.STARS || item.stars_price} STARS</b>. Вы можете снять его с маркета — он вернётся в ваш инвентарь.
+                        ${isEn
+                            ? `This gift is listed by you for <b>★ ${p.STARS || item.stars_price} STARS</b>. You can unlist it anytime — it will return to your inventory.`
+                            : `Этот подарок выставлен вами на продажу за <b>★ ${p.STARS || item.stars_price} STARS</b>. Вы можете снять его с маркета — он вернётся в ваш инвентарь.`}
                     </div>
                     <button class="btn btn-danger" style="margin-bottom:8px;" onclick="executeUnlistMarketItem('${item.id}')">
-                        <i class="fas fa-rotate-left"></i> Снять с продажи (вернуть в инвентарь)
+                        <i class="fas fa-rotate-left"></i> ${isEn ? 'Unlist (Return to Inventory)' : 'Снять с продажи (вернуть в инвентарь)'}
                     </button>
                   `
                 : `
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
-                        <button class="btn btn-ice btn-sm" style="width:100%;" onclick="confirmMarketBuyModal('${item.id}', 'STARS', ${p.STARS})">Купить за ★ ${p.STARS}</button>
-                        <button class="btn btn-glass btn-sm" style="width:100%;" onclick="confirmMarketBuyModal('${item.id}', 'TON', ${p.TON})">Купить за ${p.TON} TON</button>
-                        <button class="btn btn-glass btn-sm" style="width:100%;" onclick="confirmMarketBuyModal('${item.id}', 'RUB', ${p.RUB})">Купить за ${p.RUB} ₽</button>
-                        <button class="btn btn-glass btn-sm" style="width:100%;" onclick="confirmMarketBuyModal('${item.id}', 'UAH', ${p.UAH})">Купить за ${p.UAH} ₴</button>
+                        <button class="btn btn-ice btn-sm" style="width:100%;" onclick="confirmMarketBuyModal('${item.id}', 'STARS', ${p.STARS})">${isEn ? 'Buy for' : 'Купить за'} ★ ${p.STARS}</button>
+                        <button class="btn btn-glass btn-sm" style="width:100%;" onclick="confirmMarketBuyModal('${item.id}', 'TON', ${p.TON})">${isEn ? 'Buy for' : 'Купить за'} ${p.TON} TON</button>
+                        <button class="btn btn-glass btn-sm" style="width:100%;" onclick="confirmMarketBuyModal('${item.id}', 'RUB', ${p.RUB})">${isEn ? 'Buy for' : 'Купить за'} ${p.RUB} ₽</button>
+                        <button class="btn btn-glass btn-sm" style="width:100%;" onclick="confirmMarketBuyModal('${item.id}', 'UAH', ${p.UAH})">${isEn ? 'Buy for' : 'Купить за'} ${p.UAH} ₴</button>
                     </div>
                   `;
 
@@ -2346,12 +2763,12 @@
                     <img src="${esc(item.image_url)}" onerror="this.src='${fallbackImg}'" style="width:116px; height:116px; object-fit:contain; border-radius:18px; margin-bottom:8px; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.6));">
                     <h3 style="font-size:18px;">${esc(item.name)} <span style="color:var(--arctic-cyan);">#${esc(String(item.number))}</span></h3>
                     <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;">
-                        Модель: <b>${esc(item.model)}</b> • Фон: <b>${esc(item.backdrop)}</b>
+                        ${isEn ? 'Model' : 'Модель'}: <b>${esc(item.model)}</b> • ${isEn ? 'Backdrop' : 'Фон'}: <b>${esc(item.backdrop)}</b>
                     </div>
-                    <a href="${esc(item.url)}" target="_blank" style="font-size:11px; color:var(--arctic-cyan); display:inline-block; margin-top:4px;">Открыть оригинал в Telegram ↗</a>
+                    <a href="${esc(item.url)}" target="_blank" style="font-size:11px; color:var(--arctic-cyan); display:inline-block; margin-top:4px;">${isEn ? 'Open original in Telegram ↗' : 'Открыть оригинал в Telegram ↗'}</a>
                 </div>
                 ${actionControls}
-                <button class="btn btn-glass" onclick="closeModal()">Закрыть</button>
+                <button class="btn btn-glass" onclick="closeModal()">${isEn ? 'Close' : 'Закрыть'}</button>
             `);
         }
 
@@ -2364,11 +2781,11 @@
             isMarketActionBusy = false;
 
             if (res.success) {
-                showToast('Подарок снят с продажи и возвращён в инвентарь!');
+                showToast(currentLang === 'en' ? 'Gift unlisted and returned to inventory!' : 'Подарок снят с продажи и возвращён в инвентарь!');
                 await loadMarket();
                 await loadInventory();
             } else {
-                showToast(res.error || 'Не удалось снять подарок с продажи');
+                showToast(res.error || 'Error');
             }
         }
 
@@ -2377,31 +2794,33 @@
             if (!item) return;
 
             if (isOwnMarketItem(item)) {
-                showToast('Нельзя купить собственный лот');
+                showToast(currentLang === 'en' ? 'Cannot buy your own lot' : 'Нельзя купить собственный лот');
                 return;
             }
 
             if (userCompletedDealsCount < 2 && !isUserAdmin) {
                 showModal(`
-                    <h3 style="margin-bottom:10px;">Покупка на маркете недоступна</h3>
+                    <h3 style="margin-bottom:10px;">${currentLang === 'en' ? 'Market purchase locked' : 'Покупка на маркете недоступна'}</h3>
                     <div class="info-callout">
-                        Покупка подарков на маркете Hlad Ice доступна только после проведения не менее <b>2 завершённых сделок</b>.<br><br>
-                        Сейчас у вас завершено: <b>${userCompletedDealsCount} из 2</b> сделок. Подробнее в <span class="privacy-btn" onclick="openPrivacyPolicy()">Политике конфиденциальности</span>.
+                        ${currentLang === 'en'
+                            ? `Buying gifts on Hlad Ice Market requires at least <b>2 completed deals</b>.<br><br>Your progress: <b>${userCompletedDealsCount} of 2</b> deals.`
+                            : `Покупка подарков на маркете Hlad Ice доступна только после проведения не менее <b>2 завершённых сделок</b>.<br><br>Сейчас у вас завершено: <b>${userCompletedDealsCount} из 2</b> сделок.`}
                     </div>
-                    <button class="btn btn-ice" style="margin-bottom:8px;" onclick="closeModal(); showPage('create');">Создать сделку</button>
-                    <button class="btn btn-glass" onclick="closeModal()">Закрыть</button>
+                    <button class="btn btn-ice" style="margin-bottom:8px;" onclick="closeModal(); showPage('create');">${currentLang === 'en' ? 'Create Deal' : 'Создать сделку'}</button>
+                    <button class="btn btn-glass" onclick="closeModal()">${currentLang === 'en' ? 'Close' : 'Закрыть'}</button>
                 `);
                 return;
             }
 
             showModal(`
-                <h3 style="margin-bottom:10px;">Подтверждение покупки</h3>
+                <h3 style="margin-bottom:10px;">${currentLang === 'en' ? 'Confirm Purchase' : 'Подтверждение покупки'}</h3>
                 <div class="info-callout">
-                    Вы уверены, что хотите купить <b>${esc(item.name)} #${esc(String(item.number))}</b> (${esc(item.model)}) за <b>${price} ${currency}</b>?<br><br>
-                    После подтверждения подарок сразу переместится в ваш инвентарь.
+                    ${currentLang === 'en'
+                        ? `Buy <b>${esc(item.name)} #${esc(String(item.number))}</b> (${esc(item.model)}) for <b>${price} ${currency}</b>?`
+                        : `Вы уверены, что хотите купить <b>${esc(item.name)} #${esc(String(item.number))}</b> (${esc(item.model)}) за <b>${price} ${currency}</b>?`}
                 </div>
-                <button class="btn btn-emerald" style="margin-bottom:8px;" onclick="executeMarketBuy('${itemId}', '${currency}')">Да, уверен</button>
-                <button class="btn btn-glass" onclick="closeModal()">Отмена</button>
+                <button class="btn btn-emerald" style="margin-bottom:8px;" onclick="executeMarketBuy('${itemId}', '${currency}')">${currentLang === 'en' ? 'Yes, Buy' : 'Да, уверен'}</button>
+                <button class="btn btn-glass" onclick="closeModal()">${currentLang === 'en' ? 'Cancel' : 'Отмена'}</button>
             `);
         }
 
@@ -2413,12 +2832,12 @@
             isMarketActionBusy = false;
 
             if (res.success) {
-                showToast('Подарок куплен и добавлен в инвентарь!');
+                showToast(currentLang === 'en' ? 'Gift added to inventory!' : 'Подарок куплен и добавлен в инвентарь!');
                 await loadBalance();
                 await loadMarket();
                 showPage('inventory');
             } else {
-                showToast(res.error || 'Ошибка покупки');
+                showToast(res.error || 'Error');
             }
         }
 
@@ -2447,11 +2866,12 @@
         function renderInventory() {
             const box = document.getElementById('inventoryContainer');
             if (!box) return;
+            const isEn = currentLang === 'en';
 
             if (!userInventory.length && !userListedItems.length) {
                 box.innerHTML = `
                     <div style="text-align:center; padding:26px; color:var(--text-muted); font-size:13px;">
-                        Ваш инвентарь пока пуст.<br>Покупайте NFT-подарки на маркете или выигрывайте их в апгрейде!
+                        ${isEn ? 'Your inventory is empty.<br>Buy NFT gifts on the market or win them in Upgrade!' : 'Ваш инвентарь пока пуст.<br>Покупайте NFT-подарки на маркете или выигрывайте их в апгрейде!'}
                     </div>
                 `;
                 return;
@@ -2470,31 +2890,31 @@
                                 <div style="font-weight:800; font-size:14px;">
                                     ${esc(it.name)} <span style="color:var(--arctic-cyan);">#${esc(String(it.number))}</span>
                                 </div>
-                                <div style="font-size:11px; color:var(--text-secondary);">Модель: ${esc(it.model)}</div>
-                                <div style="font-size:12px; font-weight:700; color:var(--gold-star); margin-top:3px;">Оценка: ★ ${it.stars_price} STARS (≈ ${p.RUB || 0} ₽)</div>
+                                <div style="font-size:11px; color:var(--text-secondary);">${isEn ? 'Model' : 'Модель'}: ${esc(it.model)}</div>
+                                <div style="font-size:12px; font-weight:700; color:var(--gold-star); margin-top:3px;">★ ${it.stars_price} STARS (≈ ${p.RUB || 0} ₽)</div>
                             </div>
                         </div>
                         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
-                            <button class="btn btn-ice btn-sm" style="width:100%;" onclick="withdrawInventoryNft('${it.inv_id}')">Вывести NFT</button>
-                            <button class="btn btn-glass btn-sm" style="width:100%;" onclick="openSellInventoryModal('${it.inv_id}', ${it.stars_price})">Продать на маркете</button>
+                            <button class="btn btn-ice btn-sm" style="width:100%;" onclick="withdrawInventoryNft('${it.inv_id}')">${isEn ? 'Withdraw NFT' : 'Вывести NFT'}</button>
+                            <button class="btn btn-glass btn-sm" style="width:100%;" onclick="openSellInventoryModal('${it.inv_id}', ${it.stars_price})">${isEn ? 'Sell on Market' : 'Продать на маркете'}</button>
                         </div>
                     </div>
                 `;
             }).join('');
 
             const listedHtml = userListedItems.length
-                ? `<div style="font-size:12px; font-weight:800; color:var(--arctic-ice); margin:12px 0 8px;">Выставлено вами на маркете (${userListedItems.length}):</div>`
+                ? `<div style="font-size:12px; font-weight:800; color:var(--arctic-ice); margin:12px 0 8px;">${isEn ? 'Listed by you on Market' : 'Выставлено вами на маркете'} (${userListedItems.length}):</div>`
                   + userListedItems.map(m => `
                     <div class="deal-box" style="border-color: var(--border-highlight);">
                         <div style="display:flex; gap:12px; align-items:center; margin-bottom:10px;">
                             <img src="${esc(m.image_url)}" style="width:54px; height:54px; object-fit:contain; border-radius:12px; background:rgba(56,189,248,0.1); padding:4px;">
                             <div style="flex:1;">
-                                <div style="font-weight:800; font-size:13.5px;">${esc(m.name)} #${esc(String(m.number))} <span class="status-pill paid">На продаже</span></div>
-                                <div style="font-size:12px; color:var(--gold-star); font-weight:700;">Цена: ★ ${m.stars_price} STARS</div>
+                                <div style="font-weight:800; font-size:13.5px;">${esc(m.name)} #${esc(String(m.number))} <span class="status-pill paid">${isEn ? 'For Sale' : 'На продаже'}</span></div>
+                                <div style="font-size:12px; color:var(--gold-star); font-weight:700;">★ ${m.stars_price} STARS</div>
                             </div>
                         </div>
                         <button class="btn btn-danger btn-sm" style="width:100%;" onclick="executeUnlistMarketItem('${m.id}')">
-                            <i class="fas fa-rotate-left"></i> Снять с продажи
+                            <i class="fas fa-rotate-left"></i> ${isEn ? 'Unlist from Market' : 'Снять с продажи'}
                         </button>
                     </div>
                   `).join('')
@@ -2506,47 +2926,41 @@
         async function withdrawInventoryNft(invId) {
             if (userCompletedDealsCount < 3 && !isUserAdmin) {
                 showModal(`
-                    <h3 style="margin-bottom:10px;">Вывод из инвентаря недоступен</h3>
+                    <h3 style="margin-bottom:10px;">${currentLang === 'en' ? 'Inventory withdrawal locked' : 'Вывод из инвентаря недоступен'}</h3>
                     <div class="info-callout">
-                        Вывод NFT-подарков из инвентаря на аккаунт Telegram доступен после проведения не менее <b>3 завершённых сделок</b>.<br><br>
-                        Сейчас у вас завершено: <b>${userCompletedDealsCount} из 3</b> сделок. Подробности в <span class="privacy-btn" onclick="openPrivacyPolicy()">Политике конфиденциальности</span>.
+                        ${currentLang === 'en'
+                            ? `Withdrawing NFTs to your Telegram account requires at least <b>3 completed deals</b> (${userCompletedDealsCount} of 3).`
+                            : `Вывод NFT-подарков из инвентаря на аккаунт Telegram доступен после проведения не менее <b>3 завершённых сделок</b> (${userCompletedDealsCount} из 3).`}
                     </div>
-                    <button class="btn btn-ice" style="margin-bottom:8px;" onclick="closeModal(); showPage('create');">Создать сделку</button>
-                    <button class="btn btn-glass" onclick="closeModal()">Закрыть</button>
+                    <button class="btn btn-ice" style="margin-bottom:8px;" onclick="closeModal(); showPage('create');">${currentLang === 'en' ? 'Create Deal' : 'Создать сделку'}</button>
+                    <button class="btn btn-glass" onclick="closeModal()">${currentLang === 'en' ? 'Close' : 'Закрыть'}</button>
                 `);
                 return;
             }
             const res = await apiCall('/api/inventory_withdraw', { inv_id: invId });
             if (res.success) {
-                showModal(`
-                    <div style="text-align:center; padding:10px 0;">
-                        <i class="fas fa-paper-plane" style="font-size:36px; color:var(--emerald); margin-bottom:10px;"></i>
-                        <h3 style="margin-bottom:8px;">Ожидайте получение NFT</h3>
-                        <div class="info-callout">
-                            Заявка на вывод подарка передана. Подарок скоро поступит на ваш аккаунт Telegram.
-                        </div>
-                        <button class="btn btn-ice" onclick="closeModal()">Понятно</button>
-                    </div>
-                `);
+                showToast(currentLang === 'en' ? 'Withdrawal request sent!' : 'Заявка на вывод подарка передана!');
                 loadInventory();
             } else {
-                showToast(res.error || 'Ошибка вывода');
+                showToast(res.error || 'Error');
             }
         }
 
         function openSellInventoryModal(invId, defaultStars) {
+            const isEn = currentLang === 'en';
             showModal(`
-                <h3 style="margin-bottom:10px;">Выставить NFT на маркет</h3>
+                <h3 style="margin-bottom:10px;">${isEn ? 'List NFT on Market' : 'Выставить NFT на маркет'}</h3>
                 <div class="info-callout">
-                    Укажите цену в звёздах (STARS) — сайт автоматически пересчитает её в RUB, TON и UAH.<br>
-                    При покупке вашего подарка удерживается комиссия маркета <b>5%</b>.
+                    ${isEn
+                        ? 'Set price in STARS (auto-converted to RUB, TON, UAH). Market fee is <b>5%</b> upon sale.'
+                        : 'Укажите цену в STARS — сайт автоматически пересчитает её в RUB, TON и UAH. Комиссия маркета при продаже <b>5%</b>.'}
                 </div>
                 <div class="field">
-                    <label>Цена продажи в STARS (мин. 100)</label>
+                    <label>${isEn ? 'Sale Price in STARS (min 100)' : 'Цена продажи в STARS (мин. 100)'}</label>
                     <input type="number" id="sellInvStarsInput" value="${Math.max(100, defaultStars)}" min="100" step="1">
                 </div>
-                <button class="btn btn-emerald" id="confirmSellInvBtn" style="margin-bottom:8px;" onclick="executeSellInventory('${invId}')">Выставить на маркет</button>
-                <button class="btn btn-glass" onclick="closeModal()">Отмена</button>
+                <button class="btn btn-emerald" id="confirmSellInvBtn" style="margin-bottom:8px;" onclick="executeSellInventory('${invId}')">${isEn ? 'List on Market' : 'Выставить на маркет'}</button>
+                <button class="btn btn-glass" onclick="closeModal()">${isEn ? 'Cancel' : 'Отмена'}</button>
             `);
         }
 
@@ -2554,14 +2968,11 @@
             if (isInventorySelling) return;
             const stars_price = parseFloat(document.getElementById('sellInvStarsInput').value || 0);
             if (stars_price < 100) {
-                showToast('Минимальная цена 100 STARS');
+                showToast(currentLang === 'en' ? 'Minimum price is 100 STARS' : 'Минимальная цена 100 STARS');
                 return;
             }
 
             isInventorySelling = true;
-            const btn = document.getElementById('confirmSellInvBtn');
-            if (btn) btn.disabled = true;
-
             closeModal();
             const res = await apiCall('/api/inventory_sell', { inv_id: invId, stars_price });
             isInventorySelling = false;
@@ -2572,16 +2983,16 @@
                     renderUpgradeLeftSlot();
                     recalcUpgradeChance();
                 }
-                showToast('Подарок выставлен на маркет!');
+                showToast(currentLang === 'en' ? 'Gift listed on Market!' : 'Подарок выставлен на маркет!');
                 await loadInventory();
                 await loadMarket();
             } else {
-                showToast(res.error || 'Ошибка выставления');
+                showToast(res.error || 'Error');
             }
         }
 
         // ============================================================
-        // 8. АПГРЕЙД
+        // 8. УМНЫЙ АПГРЕЙД (АВТОПОДБОР 50% + ЖЁСТКИЙ ФИЛЬТР <= 75%)
         // ============================================================
         let upgStakeMode = 'inventory';
         let selectedStakeNft = null;
@@ -2607,20 +3018,24 @@
                 slot.classList.add('filled');
                 slot.innerHTML = `
                     <div class="upg-plus-circle" style="color:var(--gold-star);"><i class="fas fa-wallet"></i></div>
-                    <div class="upg-pick-title" style="color:var(--gold-star);">Ставка с баланса</div>
-                    <div class="upg-pick-sub">Укажите сумму выше</div>
+                    <div class="upg-pick-title" style="color:var(--gold-star);">${currentLang === 'en' ? 'Wallet Stake' : 'Ставка с баланса'}</div>
+                    <div class="upg-pick-sub">${currentLang === 'en' ? 'Enter amount above' : 'Укажите сумму выше'}</div>
                 `;
             } else {
                 renderUpgradeLeftSlot();
             }
-            recalcUpgradeChance();
+            autoPick50PercentTarget();
         }
 
         function selectUpgCurr(curr) {
             document.getElementById('csUpgCurr').classList.remove('open');
             document.getElementById('upgCurrVal').value = curr;
             document.getElementById('csUpgCurrText').textContent = curr;
-            recalcUpgradeChance();
+            autoPick50PercentTarget();
+        }
+
+        function onUpgradeBalanceInput() {
+            autoPick50PercentTarget();
         }
 
         function renderUpgradeLeftSlot() {
@@ -2629,8 +3044,8 @@
                 slot.classList.remove('filled');
                 slot.innerHTML = `
                     <div class="upg-plus-circle"><i class="fas fa-plus"></i></div>
-                    <div class="upg-pick-title">Выберите<br>подарки</div>
-                    <div class="upg-pick-sub">Из вашего инвентаря</div>
+                    <div class="upg-pick-title">${t('upg_pick_left').replace('\n', '<br>')}</div>
+                    <div class="upg-pick-sub">${t('upg_pick_left_sub')}</div>
                 `;
                 return;
             }
@@ -2649,8 +3064,8 @@
                 slot.classList.add('target-empty');
                 slot.innerHTML = `
                     <div class="upg-plus-circle" style="color: var(--arctic-ice);"><i class="fas fa-plus"></i></div>
-                    <div class="upg-pick-title">Выберите цель</div>
-                    <div class="upg-pick-sub">Или пресет ниже</div>
+                    <div class="upg-pick-title">${t('upg_pick_right')}</div>
+                    <div class="upg-pick-sub">${t('upg_pick_right_sub')}</div>
                 `;
                 return;
             }
@@ -2664,10 +3079,60 @@
             `;
         }
 
+        // Возвращает ТОЛЬКО те подарки с маркета, для которых шанс <= 75% и >= 5%
+        function getEligibleUpgradeTargets(stakeStars) {
+            if (!stakeStars || stakeStars <= 0) return [];
+            const minTargetStars = stakeStars / 0.75; // строго не выше 75% шанса
+            const maxTargetStars = stakeStars / 0.05; // строго не ниже 5% шанса
+            return marketItems.filter(it => {
+                const st = parseFloat(it.stars_price || it.prices?.STARS || 0);
+                return st >= minTargetStars && st <= maxTargetStars;
+            });
+        }
+
+        // Автоматический подбор подарка ровно под ~50% (или ближайшего валидного <= 75%)
+        function autoPick50PercentTarget() {
+            const stakeStars = getCurrentStakeInStars();
+            if (stakeStars <= 0) {
+                selectedTargetNft = null;
+                renderUpgradeRightSlot();
+                recalcUpgradeChance();
+                return;
+            }
+            const eligible = getEligibleUpgradeTargets(stakeStars);
+            if (!eligible.length) {
+                selectedTargetNft = null;
+                renderUpgradeRightSlot();
+                recalcUpgradeChance();
+                return;
+            }
+
+            const ideal50Stars = stakeStars * 2.0; // 50% шанс = цель в 2 раза дороже ставки
+            let best = eligible[0];
+            let bestDiff = Math.abs(parseFloat(best.stars_price || best.prices?.STARS || 0) - ideal50Stars);
+
+            for (const it of eligible) {
+                const st = parseFloat(it.stars_price || it.prices?.STARS || 0);
+                const diff = Math.abs(st - ideal50Stars);
+                if (diff < bestDiff) {
+                    bestDiff = diff;
+                    best = it;
+                }
+            }
+
+            selectedTargetNft = best;
+            document.querySelectorAll('.preset-chip').forEach(c => c.classList.remove('active'));
+            const p50Btn = Array.from(document.querySelectorAll('.preset-chip')).find(b => b.textContent === '50%');
+            if (p50Btn) p50Btn.classList.add('active');
+
+            renderUpgradeRightSlot();
+            recalcUpgradeChance();
+        }
+
         function openPickStakeNftModal() {
             if (isUpgradeSpinning || upgStakeMode !== 'inventory') return;
             if (!userInventory.length) {
-                showToast('В инвентаре нет NFT. Переключитесь на «С баланса кошелька» или купите на маркете.');
+                showToast(currentLang === 'en' ? 'Inventory is empty' : 'В инвентаре нет NFT. Переключитесь на «С баланса кошелька» или купите на маркете.');
                 return;
             }
             const list = userInventory.map(it => `
@@ -2679,41 +3144,51 @@
                             <div style="font-size:11px; color:var(--gold-star);">★ ${it.stars_price} STARS</div>
                         </div>
                     </div>
-                    <span class="btn btn-ice btn-sm">Выбрать</span>
+                    <span class="btn btn-ice btn-sm">${currentLang === 'en' ? 'Pick' : 'Выбрать'}</span>
                 </div>
             `).join('');
-            showModal(`<h3 style="margin-bottom:12px;">Выберите свой подарок</h3>${list}`);
+            showModal(`<h3 style="margin-bottom:12px;">${currentLang === 'en' ? 'Select your gift' : 'Выберите свой подарок'}</h3>${list}`);
         }
 
         function pickStakeNft(invId) {
             selectedStakeNft = userInventory.find(x => String(x.inv_id) === String(invId)) || null;
             closeModal();
             renderUpgradeLeftSlot();
-            recalcUpgradeChance();
+            autoPick50PercentTarget();
         }
 
         function openPickTargetNftModal() {
             if (isUpgradeSpinning) return;
-            if (!marketItems.length) {
-                showToast('Маркет пока пуст');
+            const stakeStars = getCurrentStakeInStars();
+            if (stakeStars <= 0) {
+                showToast(currentLang === 'en' ? 'Select your gift or enter stake first' : 'Сначала выберите свой подарок или введите сумму ставки');
                 return;
             }
-            const list = marketItems.slice(0, 45).map(it => {
-                const st = it.stars_price || it.prices?.STARS || 100;
+
+            // Показываем ТОЛЬКО подарки, которые дороже ставки минимум на 33.3% (шанс <= 75%)
+            const eligible = getEligibleUpgradeTargets(stakeStars);
+            if (!eligible.length) {
+                showToast(currentLang === 'en' ? 'No eligible targets on market for this stake' : 'На маркете нет подходящих целей (нужен подарок дороже вашей ставки минимум на 34%)');
+                return;
+            }
+
+            const list = eligible.slice(0, 60).map(it => {
+                const st = parseFloat(it.stars_price || it.prices?.STARS || 100);
+                const ch = ((stakeStars / st) * 100).toFixed(1);
                 return `
                     <div class="model-check-item" onclick="pickTargetNft('${it.id}')">
                         <div style="display:flex; align-items:center; gap:10px;">
                             <img src="${esc(it.image_url)}" style="width:38px; height:38px; object-fit:contain;">
                             <div>
                                 <div style="font-size:13px; font-weight:700;">${esc(it.name)} #${esc(String(it.number))}</div>
-                                <div style="font-size:11px; color:var(--emerald);">★ ${st} STARS</div>
+                                <div style="font-size:11px; color:var(--emerald);">★ ${st} STARS • ${ch}%</div>
                             </div>
                         </div>
-                        <span class="btn btn-ice btn-sm">Цель</span>
+                        <span class="btn btn-ice btn-sm">${currentLang === 'en' ? 'Target' : 'Цель'}</span>
                     </div>
                 `;
             }).join('');
-            showModal(`<h3 style="margin-bottom:12px;">Выберите цель с маркета</h3><div style="max-height:360px; overflow-y:auto;">${list}</div>`);
+            showModal(`<h3 style="margin-bottom:12px;">${currentLang === 'en' ? 'Select target (max 75% chance)' : 'Выберите цель (шанс до 75%)'}</h3><div style="max-height:360px; overflow-y:auto;">${list}</div>`);
         }
 
         function pickTargetNft(mktId) {
@@ -2728,39 +3203,33 @@
             if (isUpgradeSpinning) return;
             const stakeStars = getCurrentStakeInStars();
             if (stakeStars <= 0) {
-                showToast('Сначала выберите свой подарок или введите сумму ставки');
+                showToast(currentLang === 'en' ? 'Select your gift or stake first' : 'Сначала выберите свой подарок или введите сумму ставки');
                 return;
             }
-            if (!marketItems.length) {
-                showToast('На маркете пока нет подарков для подбора');
+
+            const eligible = getEligibleUpgradeTargets(stakeStars);
+            if (!eligible.length) {
+                showToast(currentLang === 'en' ? 'No eligible targets on market' : 'На маркете нет подарка под этот коэффициент');
                 return;
             }
 
             document.querySelectorAll('.preset-chip').forEach(c => c.classList.remove('active'));
             if (btnEl) btnEl.classList.add('active');
 
-            const targetChanceMap = { x2: 48, x4: 24, x8: 12, p35: 35, p55: 55, p75: 75 };
+            const targetChanceMap = { x2: 50, x4: 25, x8: 12.5, p35: 35, p50: 50, p75: 75 };
             const desiredChance = targetChanceMap[presetCode] || 50;
             const idealTargetStars = stakeStars / (desiredChance / 100.0);
 
-            let bestItem = null;
-            let bestDiff = Infinity;
+            let bestItem = eligible[0];
+            let bestDiff = Math.abs(parseFloat(bestItem.stars_price || bestItem.prices?.STARS || 100) - idealTargetStars);
 
-            for (const it of marketItems) {
+            for (const it of eligible) {
                 const st = parseFloat(it.stars_price || it.prices?.STARS || 100);
-                const ch = (stakeStars / Math.max(1, st)) * 100.0;
-                if (ch >= 5.0 && ch <= 75.0) {
-                    const diff = Math.abs(st - idealTargetStars);
-                    if (diff < bestDiff) {
-                        bestDiff = diff;
-                        bestItem = it;
-                    }
+                const diff = Math.abs(st - idealTargetStars);
+                if (diff < bestDiff) {
+                    bestDiff = diff;
+                    bestItem = it;
                 }
-            }
-
-            if (!bestItem) {
-                showToast('На маркете нет подарка под этот коэффициент для вашей ставки');
-                return;
             }
 
             selectedTargetNft = bestItem;
@@ -2799,9 +3268,9 @@
             if (!selectedTargetNft) {
                 core.innerHTML = `
                     <i class="fas fa-gift wheel-core-ico"></i>
-                    <div class="wheel-core-lbl">ВЫБЕРИТЕ ПОДАРКИ<br>ДЛЯ УЛУЧШЕНИЯ</div>
+                    <div class="wheel-core-lbl">${t('upg_core_pick').replace('\n', '<br>')}</div>
                 `;
-                btn.textContent = 'Выберите подарки для улучшения';
+                btn.textContent = t('upg_btn_empty');
                 return;
             }
 
@@ -2810,8 +3279,8 @@
                 <div class="wheel-core-pct">${clamped.toFixed(1)}%</div>
             `;
             btn.textContent = clamped >= 5 && clamped <= 75
-                ? `Улучшить (${clamped.toFixed(2)}%)`
-                : 'Шанс должен быть от 5% до 75%';
+                ? `${currentLang === 'en' ? 'Upgrade' : 'Улучшить'} (${clamped.toFixed(2)}%)`
+                : (currentLang === 'en' ? 'Chance must be 5% - 75%' : 'Шанс должен быть от 5% до 75%');
         }
 
         function recalcUpgradeChance() {
@@ -2822,8 +3291,8 @@
                 updateWheelVisuals(0);
                 hint.style.color = 'var(--arctic-ice)';
                 hint.textContent = stakeStars > 0
-                    ? 'Теперь выберите цель справа или нажмите пресет ниже'
-                    : 'Выберите ваш подарок или ставку с баланса';
+                    ? (currentLang === 'en' ? 'No suitable gift on market for 50% (needs higher value)' : 'На маркете нет подарка дороже вашей ставки для 50% апгрейда')
+                    : t('upg_hint_default');
                 return 0;
             }
 
@@ -2831,7 +3300,7 @@
             if (stakeStars <= 0) {
                 updateWheelVisuals(0);
                 hint.style.color = 'var(--arctic-ice)';
-                hint.textContent = `Для 50% шанса нужна ставка ≈ ${Math.round(targetStars * 0.5)} STARS`;
+                hint.textContent = t('upg_hint_default');
                 return 0;
             }
 
@@ -2840,10 +3309,14 @@
 
             if (chance < 5 || chance > 75) {
                 hint.style.color = 'var(--danger)';
-                hint.textContent = `Допустимый шанс от 5% до 75% (нужна ставка от ${Math.ceil(targetStars * 0.05)} до ${Math.floor(targetStars * 0.75)} STARS)`;
+                hint.textContent = currentLang === 'en'
+                    ? 'Allowed chance is 5% to 75%'
+                    : `Допустимый шанс от 5% до 75%`;
             } else {
                 hint.style.color = 'var(--emerald)';
-                hint.textContent = 'Готово! Нажмите кнопку ниже, чтобы запустить ёлочку';
+                hint.textContent = currentLang === 'en'
+                    ? 'Ready! Press the button below to spin'
+                    : 'Готово! Нажмите кнопку ниже, чтобы запустить ёлочку';
             }
             return chance;
         }
@@ -2851,12 +3324,12 @@
         async function runUpgradeSpin() {
             if (isUpgradeSpinning) return;
             if (!selectedTargetNft) {
-                showToast('Выберите целевой подарок с маркета');
+                showToast(currentLang === 'en' ? 'Select target gift' : 'Выберите целевой подарок с маркета');
                 return;
             }
             const chance = recalcUpgradeChance();
             if (chance < 5 || chance > 75) {
-                showToast('Шанс апгрейда должен быть от 5% до 75%');
+                showToast(currentLang === 'en' ? 'Chance must be 5% - 75%' : 'Шанс апгрейда должен быть от 5% до 75%');
                 return;
             }
 
@@ -2864,7 +3337,7 @@
             const btn = document.getElementById('upgSpinBtn');
             const arm = document.getElementById('treeOrbitArm');
             btn.disabled = true;
-            btn.textContent = 'Ёлочка крутится...';
+            btn.textContent = currentLang === 'en' ? 'Spinning...' : 'Ёлочка крутится...';
 
             const payload = upgStakeMode === 'inventory'
                 ? { stake_type: 'inventory', inv_id: selectedStakeNft.inv_id, target_id: selectedTargetNft.id }
@@ -2880,7 +3353,7 @@
                 isUpgradeSpinning = false;
                 btn.disabled = false;
                 recalcUpgradeChance();
-                showToast(res.error || 'Ошибка апгрейда');
+                showToast(res.error || 'Error');
                 return;
             }
 
@@ -2920,23 +3393,23 @@
                 if (res.won && res.won_item) {
                     showModal(`
                         <div style="text-align:center;">
-                            <div style="font-size:38px; color:var(--emerald); margin-bottom:8px;"><i class="fas fa-sparkles"></i></div>
-                            <h3 style="color:var(--emerald); margin-bottom:6px;">Успешный апгрейд!</h3>
+                            <div class="success-burst-icon"><i class="fas fa-sparkles"></i></div>
+                            <h3 style="color:var(--emerald); margin-bottom:6px;">${currentLang === 'en' ? 'Upgrade Successful!' : 'Успешный апгрейд!'}</h3>
                             <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
-                                Подарок <b>${esc(res.won_item.name)} #${esc(String(res.won_item.number))}</b> добавлен в ваш инвентарь! Вы можете вывести его или выставить на продажу в маркете.
+                                <b>${esc(res.won_item.name)} #${esc(String(res.won_item.number))}</b> ${currentLang === 'en' ? 'added to your inventory!' : 'добавлен в ваш инвентарь!'}
                             </p>
-                            <button class="btn btn-ice" onclick="closeModal(); showPage('inventory');">Открыть инвентарь</button>
+                            <button class="btn btn-ice" onclick="closeModal(); showPage('inventory');">${currentLang === 'en' ? 'Open Inventory' : 'Открыть инвентарь'}</button>
                         </div>
                     `);
                 } else {
                     showModal(`
                         <div style="text-align:center;">
                             <div style="font-size:38px; color:var(--danger); margin-bottom:8px;"><i class="fas fa-snowflake"></i></div>
-                            <h3 style="color:var(--danger); margin-bottom:6px;">Апгрейд не сработал</h3>
+                            <h3 style="color:var(--danger); margin-bottom:6px;">${currentLang === 'en' ? 'Upgrade Failed' : 'Апгрейд не сработал'}</h3>
                             <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
-                                Ёлочка остановилась вне ледяного сектора (шанс был ${res.chance}%). Ставка сгорела, попробуйте ещё раз!
+                                ${currentLang === 'en' ? `Stopped outside the ice sector (${res.chance}%). Try again!` : `Ёлочка остановилась вне ледяного сектора (шанс был ${res.chance}%). Попробуйте ещё раз!`}
                             </p>
-                            <button class="btn btn-glass" onclick="closeModal()">Закрыть</button>
+                            <button class="btn btn-glass" onclick="closeModal()">${currentLang === 'en' ? 'Close' : 'Закрыть'}</button>
                         </div>
                     `);
                 }
@@ -2944,7 +3417,7 @@
         }
 
         // ============================================================
-        // 9. СДЕЛКИ, ОТЗЫВЫ, КОШЕЛЁК И РАСШИРЕННАЯ АДМИНКА
+        // 9. СДЕЛКИ, 3-СЕК КД + СВАЙП ПЕРЕДАЧИ, ОТЗЫВЫ, КОШЕЛЁК, АДМИНКА
         // ============================================================
         let cachedDeals = [];
         let cachedReviews = [];
@@ -2971,12 +3444,12 @@
 
             const myUsernameClean = (user.username || '').trim().replace(/^@+/, '').toLowerCase();
             if (myUsernameClean && partner_username.toLowerCase() === myUsernameClean) {
-                showToast('Нельзя создать сделку с самим собой! Укажите @username собеседника.');
+                showToast(currentLang === 'en' ? 'Cannot create a deal with yourself!' : 'Нельзя создать сделку с самим собой! Укажите @username собеседника.');
                 return;
             }
 
             if (currency === 'STARS' && amount < 100) {
-                showToast('Минимальная сумма сделки в звёздах — 100 STARS');
+                showToast(currentLang === 'en' ? 'Minimum deal amount is 100 STARS' : 'Минимальная сумма сделки в звёздах — 100 STARS');
                 return;
             }
 
@@ -2990,17 +3463,17 @@
             btn.disabled = false;
 
             if (res.success) {
-                showToast('Сделка создана и отправлена в ЛС бота!');
+                showToast(currentLang === 'en' ? 'Deal created!' : 'Сделка создана и отправлена в ЛС бота!');
                 const link = res.link;
                 const box = document.getElementById('createdResult');
                 box.style.display = 'block';
                 box.innerHTML = `
                     <div class="info-callout" style="border-color: var(--emerald);">
-                        <div style="font-weight: 800; color: var(--emerald); margin-bottom: 6px;">Сделка #${esc(res.deal_id)} создана (комиссия 0%)</div>
+                        <div style="font-weight: 800; color: var(--emerald); margin-bottom: 6px;">#${esc(res.deal_id)} (0% fee)</div>
                         <input type="text" value="${esc(link)}" readonly style="width:100%; padding:8px; border-radius:10px; border:1px solid var(--border-crystal); background:var(--bg-field); color:#fff; font-size:11px; margin-bottom:8px;">
                         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                            <button type="button" class="btn btn-glass btn-sm" style="width:100%;" onclick="navigator.clipboard.writeText('${esc(link)}'); showToast('Скопировано!');">Копировать</button>
-                            <button type="button" class="btn btn-ice btn-sm" style="width:100%;" onclick="showPage('deals')">К сделкам</button>
+                            <button type="button" class="btn btn-glass btn-sm" style="width:100%;" onclick="navigator.clipboard.writeText('${esc(link)}'); showToast('Copied!');">${currentLang === 'en' ? 'Copy' : 'Копировать'}</button>
+                            <button type="button" class="btn btn-ice btn-sm" style="width:100%;" onclick="showPage('deals')">${currentLang === 'en' ? 'To Deals' : 'К сделкам'}</button>
                         </div>
                     </div>
                 `;
@@ -3008,7 +3481,7 @@
                 selectCustomOption('csDealCurr', 'TON', 'TON');
                 loadDeals();
             } else {
-                showToast(res.error || 'Ошибка');
+                showToast(res.error || 'Error');
             }
         });
 
@@ -3018,7 +3491,7 @@
                 cachedDeals = res.deals || [];
                 const activeCnt = cachedDeals.filter(d => d.status !== 'completed').length;
                 const subEl = document.getElementById('hubDealsSub');
-                if (subEl) subEl.textContent = `${activeCnt} активных`;
+                if (subEl) subEl.textContent = currentLang === 'en' ? `${activeCnt} active` : `${activeCnt} активных`;
                 renderDeals();
                 renderQuickDeals();
             }
@@ -3029,7 +3502,7 @@
             if (!box) return;
             const active = cachedDeals.filter(d => d.status !== 'completed').slice(0, 3);
             if (!active.length) {
-                box.textContent = 'Активных сделок пока нет';
+                box.textContent = currentLang === 'en' ? 'No active deals yet' : 'Активных сделок пока нет';
                 return;
             }
             box.innerHTML = active.map(d => `
@@ -3043,16 +3516,15 @@
         function renderDeals() {
             const box = document.getElementById('dealsContainer');
             if (!box) return;
+            const isEn = currentLang === 'en';
             if (!cachedDeals.length) {
-                box.innerHTML = `<div style="text-align:center; padding:24px; color:var(--text-muted);">У вас пока нет сделок</div>`;
+                box.innerHTML = `<div style="text-align:center; padding:24px; color:var(--text-muted);">${isEn ? 'You have no deals yet' : 'У вас пока нет сделок'}</div>`;
                 return;
             }
-            const statusLabels = {
-                waiting_payment: 'Ожидает оплаты',
-                paid: 'Оплачено',
-                awaiting_confirmation: 'Передаётся',
-                completed: 'Завершено'
-            };
+            const statusLabels = isEn
+                ? { waiting_payment: 'Awaiting Payment', paid: 'Paid', awaiting_confirmation: 'Delivering', completed: 'Completed' }
+                : { waiting_payment: 'Ожидает оплаты', paid: 'Оплачено', awaiting_confirmation: 'Передаётся', completed: 'Завершено' };
+
             box.innerHTML = cachedDeals.map(d => {
                 const unameLow = user.username.toLowerCase();
                 const isSeller = d.seller_id == user.id || (d.seller_username || '').toLowerCase() === unameLow;
@@ -3064,21 +3536,21 @@
                 if (d.status === 'waiting_payment') {
                     if (isBuyer) {
                         actionHtml += bothJoined
-                            ? `<button class="btn btn-ice btn-sm" style="width:100%; margin-top:8px;" onclick="payWithBalance('${d.deal_id}')">Оплатить с баланса</button>`
-                            : `<div class="info-callout" style="margin-top:8px; margin-bottom:0; border-color:var(--gold-star);">Оплата откроется после входа обоих участников по ссылке в боте.</div>`;
+                            ? `<button class="btn btn-ice btn-sm" style="width:100%; margin-top:8px;" onclick="payWithBalance('${d.deal_id}')">${isEn ? 'Pay with Balance' : 'Оплатить с баланса'}</button>`
+                            : `<div class="info-callout" style="margin-top:8px; margin-bottom:0; border-color:var(--gold-star);">${isEn ? 'Payment unlocks after both enter the deal link in bot.' : 'Оплата откроется после входа обоих участников по ссылке в боте.'}</div>`;
                     }
-                    actionHtml += `<button class="btn btn-glass btn-sm" style="width:100%; margin-top:6px;" onclick="navigator.clipboard.writeText('${dealLink}'); showToast('Ссылка скопирована');">Копировать ссылку</button>`;
+                    actionHtml += `<button class="btn btn-glass btn-sm" style="width:100%; margin-top:6px;" onclick="navigator.clipboard.writeText('${dealLink}'); showToast('${isEn ? 'Copied' : 'Ссылка скопирована'}');">${isEn ? 'Copy Deal Link' : 'Копировать ссылку'}</button>`;
                 }
                 if (d.status === 'paid' && isSeller) {
                     actionHtml += `
                         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
-                            <button class="btn btn-ice btn-sm" style="width:100%;" onclick="openSendGiftToEscrow()">Отправить на @Hladpriemka</button>
-                            <button class="btn btn-emerald btn-sm" style="width:100%;" onclick="confirmSellerSent('${d.deal_id}')">Я передал</button>
+                            <button class="btn btn-ice btn-sm" style="width:100%;" onclick="openSendGiftToEscrow()">${isEn ? 'Send to @Hladpriemka' : 'Отправить на @Hladpriemka'}</button>
+                            <button class="btn btn-emerald btn-sm" style="width:100%;" onclick="startSellerTransferSwipeFlow('${d.deal_id}')">${isEn ? 'I transferred' : 'Я передал'}</button>
                         </div>
                     `;
                 }
                 if (d.status === 'awaiting_confirmation' && isBuyer) {
-                    actionHtml += `<button class="btn btn-emerald btn-sm" style="width:100%; margin-top:8px;" onclick="confirmBuyerReceived('${d.deal_id}')">Подтвердить получение</button>`;
+                    actionHtml += `<button class="btn btn-emerald btn-sm" style="width:100%; margin-top:8px;" onclick="confirmBuyerReceived('${d.deal_id}')">${isEn ? 'Confirm Receipt' : 'Подтвердить получение'}</button>`;
                 }
 
                 return `
@@ -3087,7 +3559,7 @@
                             <b>${esc(d.product)} #${esc(d.deal_id)}</b>
                             <span class="status-pill ${d.status}">${statusLabels[d.status] || d.status}</span>
                         </div>
-                        <div style="font-size:12px; color:var(--text-secondary);">@${esc(d.seller_username)} (${d.seller_joined ? 'в сделке' : 'ждём'}) → @${esc(d.buyer_username)} (${d.buyer_joined ? 'в сделке' : 'ждём'})</div>
+                        <div style="font-size:12px; color:var(--text-secondary);">@${esc(d.seller_username)} → @${esc(d.buyer_username)}</div>
                         <div style="font-size:15px; font-weight:800; color:var(--arctic-ice); margin-top:4px;">${d.amount} ${d.currency}</div>
                         ${d.nft_link ? `<div style="font-size:11px; color:var(--arctic-cyan); margin-top:4px;">NFT: ${esc(d.nft_link)}</div>` : ''}
                         ${actionHtml}
@@ -3096,18 +3568,177 @@
             }).join('');
         }
 
+        // 3-СЕКУНДНЫЙ КД + ПЛАШКА СО СВАЙПОМ + ВОПРОС + КРАСИВАЯ АНИМАЦИЯ
+        function startSellerTransferSwipeFlow(dealId) {
+            const isEn = currentLang === 'en';
+            showModal(`
+                <h3 style="margin-bottom:8px; color:var(--arctic-ice);">${isEn ? 'Transfer Verification' : 'Проверка передачи подарка'}</h3>
+                <div class="danger-callout">
+                    ${isEn
+                        ? 'Make sure you sent the gift strictly to <b>@Hladpriemka</b>. If sent to another account, funds and gift are lost forever!'
+                        : 'Убедитесь, что вы передали подарок строго на аккаунт <b>@Hladpriemka</b>. При отправке на другой аккаунт средства и подарок будут утеряны!'}
+                </div>
+                <div id="swipeStageArea" style="margin-top:12px;">
+                    <div style="text-align:center; padding:14px; border-radius:14px; background:var(--bg-field); border:1px solid var(--border-crystal);">
+                        <i class="fas fa-hourglass-half fa-spin" style="color:var(--arctic-cyan); font-size:20px; margin-bottom:6px;"></i>
+                        <div style="font-size:13px; font-weight:700;" id="swipeCdText">${isEn ? 'Please wait 3 sec...' : 'Подождите 3 сек...'}</div>
+                    </div>
+                </div>
+                <button class="btn btn-glass" style="margin-top:10px;" onclick="closeModal()">${isEn ? 'Cancel' : 'Отмена'}</button>
+            `);
+
+            let sec = 3;
+            const timer = setInterval(() => {
+                sec -= 1;
+                const cdEl = document.getElementById('swipeCdText');
+                if (!cdEl) { clearInterval(timer); return; }
+
+                if (sec > 0) {
+                    cdEl.textContent = isEn ? `Please wait ${sec} sec...` : `Подождите ${sec} сек...`;
+                } else {
+                    clearInterval(timer);
+                    renderInteractiveSwipeBar(dealId);
+                }
+            }, 1000);
+        }
+
+        function renderInteractiveSwipeBar(dealId) {
+            const isEn = currentLang === 'en';
+            const area = document.getElementById('swipeStageArea');
+            if (!area) return;
+
+            area.innerHTML = `
+                <div class="swipe-track" id="swipeTrack">
+                    <div class="swipe-fill" id="swipeFill"></div>
+                    <div class="swipe-label">${isEn ? 'Swipe right to confirm →' : 'Свайпните вправо для подтверждения →'}</div>
+                    <div class="swipe-thumb" id="swipeThumb"><i class="fas fa-angles-right"></i></div>
+                </div>
+            `;
+
+            const track = document.getElementById('swipeTrack');
+            const thumb = document.getElementById('swipeThumb');
+            const fill = document.getElementById('swipeFill');
+            let dragging = false;
+            let startX = 0;
+
+            const onStart = (clientX) => {
+                dragging = true;
+                startX = clientX - thumb.offsetLeft;
+            };
+            const onMove = (clientX) => {
+                if (!dragging) return;
+                const maxLeft = track.clientWidth - thumb.clientWidth - 4;
+                let nextLeft = Math.max(4, Math.min(maxLeft, clientX - startX));
+                thumb.style.left = nextLeft + 'px';
+                fill.style.width = (nextLeft + thumb.clientWidth / 2) + 'px';
+
+                if (nextLeft >= maxLeft - 4) {
+                    dragging = false;
+                    askFinalTransferQuestion(dealId);
+                }
+            };
+            const onEnd = () => {
+                if (!dragging) return;
+                dragging = false;
+                thumb.style.left = '4px';
+                fill.style.width = '0px';
+            };
+
+            thumb.addEventListener('mousedown', (e) => onStart(e.clientX));
+            window.addEventListener('mousemove', (e) => onMove(e.clientX));
+            window.addEventListener('mouseup', onEnd);
+
+            thumb.addEventListener('touchstart', (e) => { if (e.touches[0]) onStart(e.touches[0].clientX); }, { passive: true });
+            window.addEventListener('touchmove', (e) => { if (e.touches[0]) onMove(e.touches[0].clientX); }, { passive: true });
+            window.addEventListener('touchend', onEnd);
+        }
+
+        function askFinalTransferQuestion(dealId) {
+            const isEn = currentLang === 'en';
+            showModal(`
+                <div style="text-align:center;">
+                    <div style="font-size:38px; color:var(--gold-star); margin-bottom:8px;"><i class="fas fa-circle-question"></i></div>
+                    <h3 style="margin-bottom:8px;">${isEn ? 'Final Confirmation' : 'Подтверждение передачи'}</h3>
+                    <div class="info-callout">
+                        ${isEn
+                            ? 'Are you sure you transferred the gift strictly to <b>@Hladpriemka</b>?'
+                            : 'Вы точно передали подарок на аккаунт <b>@Hladpriemka</b>?'}
+                    </div>
+                    <button class="btn btn-emerald" style="margin-bottom:8px;" onclick="finalizeSellerTransferWithAnimation('${dealId}')">
+                        <i class="fas fa-check"></i> ${isEn ? 'Yes, transferred to @Hladpriemka' : 'Да, передал на @Hladpriemka'}
+                    </button>
+                    <button class="btn btn-glass" onclick="closeModal()">${isEn ? 'No, go back' : 'Нет, вернуться'}</button>
+                </div>
+            `);
+        }
+
+        async function finalizeSellerTransferWithAnimation(dealId) {
+            const isEn = currentLang === 'en';
+            const res = await apiCall('/api/seller_delivered', { deal_id: dealId });
+            if (res.success) {
+                showModal(`
+                    <div style="text-align:center; padding:10px 0;">
+                        <div class="success-burst-icon"><i class="fas fa-circle-check"></i></div>
+                        <h3 style="color:var(--emerald); margin-bottom:6px;">${isEn ? 'Transfer Confirmed!' : 'Передача подтверждена!'}</h3>
+                        <p style="font-size:13px; color:var(--text-secondary); margin-bottom:14px;">
+                            ${isEn
+                                ? 'The buyer has been notified. Once they confirm receipt, funds will be credited to your wallet.'
+                                : 'Покупатель уведомлён о передаче подарка на @Hladpriemka. После подтверждения получения средства поступят на ваш баланс.'}
+                        </p>
+                        <button class="btn btn-ice" onclick="closeModal(); loadDeals();">${isEn ? 'Awesome' : 'Отлично'}</button>
+                    </div>
+                `);
+            } else {
+                closeModal();
+                showToast(res.error || 'Error');
+            }
+        }
+
         async function payWithBalance(dealId) {
             const res = await apiCall('/api/pay_balance', { deal_id: dealId });
-            if (res.success) { showToast('Оплачено'); loadDeals(); loadBalance(); }
-            else showToast(res.error || 'Ошибка оплаты');
+            if (res.success) { showToast(currentLang === 'en' ? 'Paid!' : 'Оплачено'); loadDeals(); loadBalance(); }
+            else showToast(res.error || 'Error');
         }
-        async function confirmSellerSent(dealId) {
-            const res = await apiCall('/api/seller_delivered', { deal_id: dealId });
-            if (res.success) { showToast('Передача подтверждена'); loadDeals(); }
-        }
+
         async function confirmBuyerReceived(dealId) {
             const res = await apiCall('/api/buyer_confirm', { deal_id: dealId });
-            if (res.success) { showToast('Сделка завершена'); loadDeals(); loadBalance(); }
+            if (res.success) { showToast(currentLang === 'en' ? 'Deal Completed!' : 'Сделка завершена'); loadDeals(); loadBalance(); }
+        }
+
+        // ============================================================
+        // ОТЗЫВЫ (1-5 ЗВЁЗД, ТИП ТОВАРА, ВАЛЮТА И СУММА)
+        // ============================================================
+        let selectedReviewRating = 5;
+        let selectedReviewCategory = 'nft_gift';
+        let selectedReviewCategoryLabel = 'NFT / Telegram Gift';
+        let selectedReviewCurrency = 'STARS';
+
+        function setReviewCurrencyFilter(curr, btnEl) {
+            document.querySelectorAll('#reviewCurrFilterStrip .col-pill').forEach(b => b.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            loadReviews(curr);
+        }
+
+        function setReviewStarRating(stars) {
+            selectedReviewRating = stars;
+            document.querySelectorAll('.rev-star-btn').forEach(btn => {
+                const val = parseInt(btn.getAttribute('data-star'));
+                btn.style.color = val <= stars ? 'var(--gold-star)' : 'var(--text-muted)';
+                btn.style.transform = val === stars ? 'scale(1.18)' : 'scale(1)';
+            });
+        }
+
+        function selectReviewCat(val, label) {
+            selectedReviewCategory = val;
+            selectedReviewCategoryLabel = label;
+            document.getElementById('csRevCat').classList.remove('open');
+            document.getElementById('csRevCatText').textContent = label;
+        }
+
+        function selectReviewCurr(curr) {
+            selectedReviewCurrency = curr;
+            document.getElementById('csRevCurr').classList.remove('open');
+            document.getElementById('csRevCurrText').textContent = curr;
         }
 
         async function loadReviews(currFilter = activeReviewCurrencyFilter) {
@@ -3115,7 +3746,7 @@
             const res = await apiCall('/api/reviews', { currency: currFilter });
             if (res.success) {
                 cachedReviews = res.reviews || [];
-                canUserReview = Boolean(res.can_review);
+                canUserReview = Boolean(res.can_review || userCompletedDealsCount >= 1 || isUserAdmin);
                 totalReviewsGlobal = res.total_count ?? cachedReviews.length;
                 avgRatingGlobal = res.avg_rating ?? 4.9;
                 renderReviewsUI();
@@ -3123,50 +3754,158 @@
         }
 
         function renderReviewsUI() {
+            const isEn = currentLang === 'en';
             const avgEl = document.getElementById('avgRatingText');
             const cntEl = document.getElementById('reviewsCountText');
             const hubSub = document.getElementById('hubReviewsSub');
             if (avgEl) avgEl.textContent = `${avgRatingGlobal} ★`;
-            if (cntEl) cntEl.textContent = `Всего отзывов: ${totalReviewsGlobal} • Анонимно`;
-            if (hubSub) hubSub.textContent = `${totalReviewsGlobal} отзывов`;
+            if (cntEl) cntEl.textContent = isEn ? `Total reviews: ${totalReviewsGlobal} • Anonymous` : `Всего отзывов: ${totalReviewsGlobal} • Анонимно`;
+            if (hubSub) hubSub.textContent = isEn ? `${totalReviewsGlobal} reviews` : `${totalReviewsGlobal} отзывов`;
 
             const formBlock = document.getElementById('reviewFormBlock');
             if (formBlock) {
-                formBlock.innerHTML = canUserReview
-                    ? `<div class="deal-box">
-                        <textarea id="newReviewText" rows="2" placeholder="Напишите анонимный отзыв о сделке..." style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border-crystal); background:var(--bg-field); color:#fff; margin-bottom:8px;"></textarea>
-                        <button class="btn btn-ice btn-sm" style="width:100%;" onclick="submitUserReview()">Опубликовать отзыв</button>
-                       </div>`
-                    : `<div class="info-callout" style="margin-bottom:0;">Оставить отзыв можно после завершения хотя бы 1 сделки.</div>`;
+                if (canUserReview || userCompletedDealsCount >= 1 || isUserAdmin) {
+                    const starsHtml = [1, 2, 3, 4, 5].map(n => `
+                        <button type="button" class="rev-star-btn" data-star="${n}" onclick="setReviewStarRating(${n})"
+                            style="background:none; border:none; font-size:24px; cursor:pointer; color:${n <= selectedReviewRating ? 'var(--gold-star)' : 'var(--text-muted)'}; transition:0.15s; padding:2px 4px;">
+                            ★
+                        </button>
+                    `).join('');
+
+                    formBlock.innerHTML = `
+                        <div class="deal-box" style="border-color: var(--border-highlight);">
+                            <div style="font-size:13px; font-weight:800; color:var(--arctic-ice); margin-bottom:8px;">
+                                ${isEn ? 'Leave a Deal Review' : 'Оставить отзыв о сделке'}
+                            </div>
+
+                            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; padding:6px 10px; border-radius:12px; background:rgba(6,13,26,0.75); border:1px solid var(--border-crystal);">
+                                <span style="font-size:12px; color:var(--text-secondary); font-weight:600;">${isEn ? 'Rating:' : 'Оценка:'}</span>
+                                <div>${starsHtml}</div>
+                            </div>
+
+                            <div class="field" style="margin-bottom:8px;">
+                                <label>${isEn ? 'Item Type' : 'Тип товара'}</label>
+                                <div class="custom-select" id="csRevCat">
+                                    <div class="cs-trigger" onclick="toggleCustomSelect('csRevCat')">
+                                        <span id="csRevCatText">${esc(selectedReviewCategoryLabel)}</span>
+                                        <i class="fas fa-chevron-down"></i>
+                                    </div>
+                                    <div class="cs-menu">
+                                        <div class="cs-option" onclick="selectReviewCat('nft_gift', 'NFT / Telegram Gift')">NFT / Telegram Gift</div>
+                                        <div class="cs-option" onclick="selectReviewCat('game_account', 'Игровой аккаунт')">Игровой аккаунт</div>
+                                        <div class="cs-option" onclick="selectReviewCat('other', 'Цифровой товар')">Цифровой товар</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="display:grid; grid-template-columns: 1fr 1.3fr; gap:8px; margin-bottom:8px;">
+                                <div class="field" style="margin-bottom:0;">
+                                    <label>${isEn ? 'Currency' : 'Валюта'}</label>
+                                    <div class="custom-select" id="csRevCurr">
+                                        <div class="cs-trigger" onclick="toggleCustomSelect('csRevCurr')">
+                                            <span id="csRevCurrText">${esc(selectedReviewCurrency)}</span>
+                                            <i class="fas fa-chevron-down"></i>
+                                        </div>
+                                        <div class="cs-menu">
+                                            <div class="cs-option" onclick="selectReviewCurr('STARS')">STARS</div>
+                                            <div class="cs-option" onclick="selectReviewCurr('TON')">TON</div>
+                                            <div class="cs-option" onclick="selectReviewCurr('RUB')">RUB</div>
+                                            <div class="cs-option" onclick="selectReviewCurr('UAH')">UAH</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="field" style="margin-bottom:0;">
+                                    <label>${isEn ? 'Deal Amount' : 'Сумма сделки'}</label>
+                                    <input type="number" id="newReviewAmt" placeholder="500" min="0.01" step="0.01">
+                                </div>
+                            </div>
+
+                            <div class="field" style="margin-bottom:8px;">
+                                <label>${isEn ? 'Review Text' : 'Текст отзыва'}</label>
+                                <textarea id="newReviewText" rows="2" placeholder="${isEn ? 'Write your review...' : 'Напишите ваш отзыв о сделке...'}" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border-crystal); background:var(--bg-field); color:#fff; font-family:inherit; font-size:13px; outline:none;"></textarea>
+                            </div>
+
+                            <button class="btn btn-ice btn-sm" style="width:100%;" onclick="submitUserReview()">
+                                <i class="fas fa-paper-plane"></i> ${isEn ? 'Publish Review' : 'Опубликовать отзыв'}
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    formBlock.innerHTML = `<div class="info-callout" style="margin-bottom:0;">${isEn ? 'You can leave a review after completing at least <b>1 deal</b>.' : 'Оставить отзыв можно после завершения хотя бы <b>1 сделки</b>.'}</div>`;
+                }
             }
 
-            const renderRev = (r) => `
-                <div class="rev-box">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                        <span style="font-size:12px; font-weight:700; color:var(--arctic-ice);">Анонимный пользователь</span>
-                        <div style="display:flex; align-items:center; gap:8px;">
-                            <span style="color:var(--gold-star); font-size:12px;">${'★'.repeat(r.rating || 5)}</span>
-                            ${isUserAdmin && r.id !== undefined ? `<button class="btn btn-danger btn-sm" style="padding:3px 7px; font-size:10px;" onclick="admDeleteReview('${r.id}')" title="Удалить отзыв"><i class="fas fa-trash"></i></button>` : ''}
+            const catNames = {
+                nft_gift: 'NFT / Telegram Gift',
+                game_account: isEn ? 'Game Account' : 'Игровой аккаунт',
+                other: isEn ? 'Digital Good' : 'Цифровой товар'
+            };
+
+            const renderRev = (r) => {
+                const starsCount = Math.max(1, Math.min(5, parseInt(r.rating) || 5));
+                const starsStr = '★'.repeat(starsCount) + '☆'.repeat(5 - starsCount);
+                const catTitle = r.category_label || catNames[r.category] || 'NFT / Telegram Gift';
+                const amtPart = r.amount ? ` • ${r.amount} ${esc(r.currency || '')}` : '';
+
+                return `
+                    <div class="rev-box">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                            <span style="font-size:12px; font-weight:700; color:var(--arctic-ice);">${isEn ? 'Anonymous User' : 'Анонимный пользователь'}</span>
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <span style="color:var(--gold-star); font-size:13px; letter-spacing:1px;">${starsStr}</span>
+                                ${isUserAdmin && r.id !== undefined ? `<button class="btn btn-danger btn-sm" style="padding:3px 7px; font-size:10px;" onclick="admDeleteReview('${r.id}')"><i class="fas fa-trash"></i></button>` : ''}
+                            </div>
                         </div>
+                        <div style="font-size:11px; color:var(--emerald); margin-bottom:5px; font-weight:600;">${esc(catTitle)}${amtPart}</div>
+                        <div style="font-size:13px; line-height:1.42;">${esc(r.text)}</div>
                     </div>
-                    <div style="font-size:11px; color:var(--emerald); margin-bottom:4px;">${esc(r.category_label || '')} • ${r.amount} ${esc(r.currency || '')}</div>
-                    <div style="font-size:13px;">${esc(r.text)}</div>
-                </div>
-            `;
+                `;
+            };
+
             const listBox = document.getElementById('reviewsListContainer');
             const quickBox = document.getElementById('quickReviews');
-            if (listBox) listBox.innerHTML = cachedReviews.map(renderRev).join('');
+            if (listBox) {
+                listBox.innerHTML = cachedReviews.length
+                    ? cachedReviews.map(renderRev).join('')
+                    : `<div style="text-align:center; padding:20px; color:var(--text-muted); font-size:13px;">${isEn ? 'No reviews in this category yet' : 'Отзывов в этой категории пока нет'}</div>`;
+            }
             if (quickBox) quickBox.innerHTML = cachedReviews.slice(0, 2).map(renderRev).join('');
         }
 
         async function submitUserReview() {
             const text = document.getElementById('newReviewText')?.value.trim();
-            if (!text) return;
-            const res = await apiCall('/api/add_review', { text, rating: 5, category: 'nft_gift', currency: 'STARS', amount: 500 });
-            if (res.success) { showToast('Отзыв добавлен!'); loadReviews(); }
-            else showToast(res.error || 'Ошибка');
+            const amount = parseFloat(document.getElementById('newReviewAmt')?.value || 0);
+
+            if (!text) {
+                showToast(currentLang === 'en' ? 'Enter review text' : 'Напишите текст отзыва');
+                return;
+            }
+            if (!amount || amount <= 0) {
+                showToast(currentLang === 'en' ? 'Enter deal amount' : 'Укажите сумму сделки');
+                return;
+            }
+
+            const res = await apiCall('/api/add_review', {
+                text,
+                rating: selectedReviewRating,
+                category: selectedReviewCategory,
+                category_label: selectedReviewCategoryLabel,
+                currency: selectedReviewCurrency,
+                amount
+            });
+
+            if (res.success) {
+                showToast(currentLang === 'en' ? 'Review published!' : 'Отзыв опубликован!');
+                selectedReviewRating = 5;
+                loadReviews();
+            } else {
+                showToast(res.error || 'Error');
+            }
         }
 
+        // ============================================================
+        // КОШЕЛЁК И 3D КАРТА
+        // ============================================================
         async function loadBalance() {
             const res = await apiCall('/api/balance');
             if (res.success) {
@@ -3185,13 +3924,20 @@
 
         function selectCardCurrency(curr) {
             selectedCardCurr = curr;
-            const meta = {
+            const isEn = currentLang === 'en';
+            const meta = isEn ? {
+                stars: { title: 'STARS WALLET', badge: 'TELEGRAM STARS', theme: 'theme-stars', hint: 'Enter amount and recipient @username in Telegram to withdraw Stars.', amt: 'Stars Amount (STARS)', req: 'Telegram @username', ph: '@username' },
+                ton: { title: 'TON WALLET', badge: 'THE OPEN NETWORK', theme: 'theme-ton', hint: 'Enter amount and your TON wallet address (UQ... or EQ...).', amt: 'Withdraw Amount (TON)', req: 'TON Wallet Address', ph: 'UQ...' },
+                rub: { title: 'RUB WALLET', badge: 'RUB • SBP / CARD', theme: 'theme-rub', hint: 'Enter amount and Russian bank card or SBP phone number.', amt: 'Withdraw Amount (RUB)', req: 'Card / SBP Number', ph: '2200 7000 •••• ••••' },
+                uah: { title: 'UAH WALLET', badge: 'UAH • UA CARD', theme: 'theme-uah', hint: 'Enter amount and Ukrainian bank card number.', amt: 'Withdraw Amount (UAH)', req: 'UA Card Number', ph: '5375 4112 •••• ••••' }
+            }[curr] : {
                 stars: { title: 'STARS КОШЕЛЁК', badge: 'TELEGRAM STARS', theme: 'theme-stars', hint: 'Для вывода звёзд укажите количество и @username получателя в Telegram.', amt: 'Количество звёзд (STARS)', req: 'Юзернейм аккаунта (@username)', ph: '@username' },
                 ton: { title: 'TON КОШЕЛЁК', badge: 'THE OPEN NETWORK', theme: 'theme-ton', hint: 'Для вывода TON укажите сумму и адрес вашего TON-кошелька (UQ... или EQ...).', amt: 'Сумма вывода (TON)', req: 'Адрес TON кошелька', ph: 'UQ...' },
                 rub: { title: 'RUB КОШЕЛЁК', badge: 'RUB • СБП / КАРТА', theme: 'theme-rub', hint: 'Для вывода рублей укажите сумму и номер карты РФ или номер телефона (СБП + банк).', amt: 'Сумма вывода (RUB)', req: 'Номер карты / СБП', ph: '2200 7000 •••• ••••' },
                 uah: { title: 'UAH КОШЕЛЁК', badge: 'UAH • КАРТА UA', theme: 'theme-uah', hint: 'Для вывода гривен укажите сумму и номер карты украинского банка (Monobank / Приват).', amt: 'Сумма вывода (UAH)', req: 'Номер карты UA', ph: '5375 4112 •••• ••••' }
-            }[curr] || {};
+            }[curr];
 
+            if (!meta) return;
             const card = document.getElementById('wallet3dCard');
             if (card) card.className = `wallet-3d-card ${meta.theme}`;
             ['stars', 'ton', 'rub', 'uah'].forEach(c => document.getElementById('pill-' + c)?.classList.toggle('active', c === curr));
@@ -3228,12 +3974,11 @@
         async function handleWithdrawClick() {
             const amt = parseFloat(document.getElementById('withdrawAmt').value);
             const req = document.getElementById('withdrawReq').value.trim();
-            if (!amt || amt <= 0 || !req) { showToast('Укажите сумму и реквизиты'); return; }
+            if (!amt || amt <= 0 || !req) { showToast(currentLang === 'en' ? 'Enter amount and details' : 'Укажите сумму и реквизиты'); return; }
 
             if (userCompletedDealsCount < 2 && !isUserAdmin) {
-                showModal(userCompletedDealsCount === 1
-                    ? `<h3 style="margin-bottom:10px;">Недостаточно сделок</h3><div class="info-callout">У вас завершена <b>1 из 2</b> необходимых сделок для активации вывода. Либо выберите альтернативный способ верификации в <span class="privacy-btn" onclick="openPrivacyPolicy()">Политике конфиденциальности</span>.</div><button class="btn btn-ice" style="margin-bottom:8px;" onclick="closeModal(); showPage('create');">Создать сделку</button><button class="btn btn-glass" onclick="openPrivacyPolicy()">Выбрать способ верификации</button>`
-                    : `<h3 style="margin-bottom:10px;">Вывод недоступен</h3><div class="info-callout">Для разблокировки вывода средств выберите способ прохождения верификации в <span class="privacy-btn" onclick="openPrivacyPolicy()">Политике конфиденциальности</span>.</div><button class="btn btn-ice" style="margin-bottom:8px;" onclick="openPrivacyPolicy()">Выбрать способ верификации</button><button class="btn btn-glass" onclick="closeModal()">Закрыть</button>`
+                showModal(
+                    `<h3 style="margin-bottom:10px;">${currentLang === 'en' ? 'Withdrawal locked' : 'Вывод недоступен'}</h3><div class="info-callout">${currentLang === 'en' ? 'Complete 2 deals or choose verification method in Privacy Policy.' : 'Для разблокировки вывода средств выберите способ прохождения верификации в <span class="privacy-btn" onclick="openPrivacyPolicy()">Политике конфиденциальности</span>.'}</div><button class="btn btn-ice" style="margin-bottom:8px;" onclick="openPrivacyPolicy()">${currentLang === 'en' ? 'Verify' : 'Выбрать способ верификации'}</button><button class="btn btn-glass" onclick="closeModal()">${currentLang === 'en' ? 'Close' : 'Закрыть'}</button>`
                 );
                 return;
             }
@@ -3247,9 +3992,9 @@
                 document.getElementById('withdrawAmt').value = '';
                 document.getElementById('withdrawReq').value = '';
                 await loadBalance();
-                showToast('Заявка на вывод создана и отправлена в обработку!');
+                showToast(currentLang === 'en' ? 'Withdrawal request submitted!' : 'Заявка на вывод создана и отправлена в обработку!');
             } else {
-                showToast(res.error || 'Ошибка создания заявки на вывод');
+                showToast(res.error || 'Error');
             }
         }
 
@@ -3261,7 +4006,7 @@
             if (!box) return;
             box.innerHTML = msgs.length
                 ? msgs.map(m => `<div class="chat-msg ${m.sender === 'user' ? 'user' : 'admin'}">${esc(m.text)}</div>`).join('')
-                : `<div style="margin:auto; color:var(--text-muted); font-size:13px;">Напишите ваш вопрос оператору</div>`;
+                : `<div style="margin:auto; color:var(--text-muted); font-size:13px;">${currentLang === 'en' ? 'Ask your question to support' : 'Напишите ваш вопрос оператору'}</div>`;
             box.scrollTop = box.scrollHeight;
         }
 
@@ -3278,13 +4023,11 @@
         // 10. РАСШИРЕННАЯ АДМИН-ПАНЕЛЬ
         // ============================================================
         let activeAdminChatUid = null;
-        let lastAdminData = null;
 
         async function loadAdminPanel() {
             const box = document.getElementById('adminBody');
             const data = await apiCall('/api/admin_panel_data');
             if (!data.success) { box.innerHTML = 'Доступ запрещён'; return; }
-            lastAdminData = data;
 
             if (!cachedReviews.length) {
                 await loadReviews();
@@ -3297,7 +4040,6 @@
                 activeAdminChatUid = chatUids[0];
             }
 
-            // 1. Пользователи и Баны
             const usersHtml = (data.users || []).map(u => {
                 const bal = u.balance || {};
                 const unameStr = u.username ? `@${esc(u.username)}` : `ID: ${esc(u.user_id)}`;
@@ -3314,7 +4056,7 @@
                         </div>
                         ${u.banned ? `<div style="font-size:11px; color:var(--danger); margin-bottom:6px;">Причина: ${esc(u.ban_reason)}</div>` : ''}
                         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px;">
-                            <button class="btn btn-glass btn-sm" style="width:100%;" onclick="quickFillAdminWallet('${esc(u.user_id)}')">Кошелёк / Заморозка</button>
+                            <button class="btn btn-glass btn-sm" style="width:100%;" onclick="quickFillAdminWallet('${esc(u.user_id)}')">Кошелёк / Бан</button>
                             ${u.banned
                                 ? `<button class="btn btn-emerald btn-sm" style="width:100%;" onclick="admBanToggle('${esc(u.user_id)}', true)">Разбанить</button>`
                                 : `<button class="btn btn-danger btn-sm" style="width:100%;" onclick="admBanPrompt('${esc(u.user_id)}')">Забанить</button>`
@@ -3324,7 +4066,6 @@
                 `;
             }).join('') || '<div style="color:var(--text-muted); font-size:12px;">Пользователей пока нет</div>';
 
-            // 2. Сделки
             const dealsHtml = (data.deals || []).map(d => `
                 <div class="deal-box">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
@@ -3332,14 +4073,12 @@
                         <span class="status-pill ${d.status}">${esc(d.status)}</span>
                     </div>
                     <div style="font-size:11.5px; color:var(--text-secondary);">@${esc(d.seller_username)} → @${esc(d.buyer_username)} • <b>${d.amount} ${d.currency}</b></div>
-                    ${d.nft_link ? `<div style="font-size:11px; color:var(--arctic-cyan); margin-top:2px;">${esc(d.nft_link)}</div>` : ''}
                     <div style="display:flex; gap:6px; margin-top:8px;">
                         <button class="btn btn-danger btn-sm" style="width:100%;" onclick="admDeleteDeal('${d.deal_id}')"><i class="fas fa-trash"></i> Удалить сделку</button>
                     </div>
                 </div>
             `).join('') || '<div style="color:var(--text-muted); font-size:12px;">Сделок пока нет</div>';
 
-            // 3. Заявки на вывод
             const withdrawsHtml = (data.withdraws || []).map(w => `
                 <div class="deal-box">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
@@ -3356,7 +4095,6 @@
                 </div>
             `).join('') || '<div style="color:var(--text-muted); font-size:12px;">Заявок на вывод пока нет</div>';
 
-            // 4. Чаты поддержки в стиле Telegram
             const tgDialogsHtml = chatUids.length
                 ? chatUids.map(uid => {
                     const msgs = chatsObj[uid] || [];
@@ -3396,7 +4134,6 @@
                   `
                 : '';
 
-            // 5. Логи системы
             const logsHtml = (data.logs || []).map(l => `
                 <div style="padding:8px 10px; border-radius:10px; background:var(--bg-field); border:1px solid var(--border-crystal); margin-bottom:6px; font-size:11.5px;">
                     <div style="display:flex; justify-content:space-between; color:var(--arctic-cyan); font-weight:700; font-size:10px; margin-bottom:2px;">
@@ -3448,12 +4185,27 @@
                 <!-- ВЫВОДЫ -->
                 <div class="adm-pane" id="adm-withdraws">${withdrawsHtml}</div>
 
-                <!-- БАЛАНС, ЗАМОРОЗКА И БАН -->
+                <!-- БАЛАНС (С ВЫБОРОМ ВАЛЮТЫ), ЗАМОРОЗКА И БАН -->
                 <div class="adm-pane" id="adm-wallet">
                     <div class="field"><label>Telegram ID пользователя</label><input type="number" id="admTargetId" placeholder="1544353769"></div>
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                        <div class="field"><label>Валюта</label><input type="text" id="admCurr" value="STARS"></div>
-                        <div class="field"><label>Сумма</label><input type="number" id="admAmt" placeholder="5000"></div>
+                    <div style="display:grid; grid-template-columns:1fr 1.3fr; gap:8px;">
+                        <div class="field">
+                            <label>Валюта</label>
+                            <div class="custom-select" id="csAdmCurr">
+                                <div class="cs-trigger" onclick="toggleCustomSelect('csAdmCurr')">
+                                    <span id="csAdmCurrText">STARS</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </div>
+                                <div class="cs-menu">
+                                    <div class="cs-option selected" onclick="selectCustomOption('csAdmCurr', 'STARS', 'STARS')">STARS</div>
+                                    <div class="cs-option" onclick="selectCustomOption('csAdmCurr', 'TON', 'TON')">TON</div>
+                                    <div class="cs-option" onclick="selectCustomOption('csAdmCurr', 'RUB', 'RUB')">RUB</div>
+                                    <div class="cs-option" onclick="selectCustomOption('csAdmCurr', 'UAH', 'UAH')">UAH</div>
+                                </div>
+                            </div>
+                            <input type="hidden" id="admCurr" value="STARS">
+                        </div>
+                        <div class="field"><label>Сумма</label><input type="number" id="admAmt" placeholder="5000" step="0.01"></div>
                     </div>
                     <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:14px;">
                         <button class="btn btn-emerald btn-sm" style="width:100%;" onclick="admBalanceOp('add')">+ Начислить</button>
@@ -3499,11 +4251,11 @@
                 <div class="adm-pane" id="adm-session">
                     <div class="info-callout">
                         Статус StringSession: <b>${data.session_connected ? 'ПОДКЛЮЧЕНА' : 'НЕ ЗАДАНА'}</b><br>
-                        Вы можете парсить подарки как с сессией, так и <b>без сессии</b> (публичный сканер Telegram NFT), а также обновлять аккаунты FunPay (${data.funpay_total || 0} шт.).
+                        Парсер подарков с Portals / Telegram NFT и парсер игровых аккаунтов с FunPay (${data.funpay_total || 0} шт.).
                     </div>
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
-                        <button class="btn btn-aurora btn-sm" style="width:100%;" onclick="admParsePublicNow()">Парсить NFT без сессии</button>
-                        <button class="btn btn-ice btn-sm" style="width:100%;" onclick="admParseFunpayNow()">Обновить FunPay</button>
+                        <button class="btn btn-aurora btn-sm" style="width:100%;" onclick="admParsePublicNow()">Парсить NFT (Portals)</button>
+                        <button class="btn btn-ice btn-sm" style="width:100%;" onclick="admParseFunpayNow()">Парсить FunPay</button>
                     </div>
                     <div class="field"><label>StringSession (опционально)</label><textarea id="admStrSess" rows="2" placeholder="1BVtsOHwBu..."></textarea></div>
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -3517,24 +4269,20 @@
                     <div class="field"><label>Добавить реальный NFT (t.me/nft/...)</label><input type="text" id="admMktLink" placeholder="t.me/nft/PlushPepe-120"></div>
                     <div class="field"><label>Цена в STARS</label><input type="number" id="admMktStars" placeholder="1500"></div>
                     <div style="display:grid; grid-template-columns:1.5fr 1fr; gap:8px; margin-bottom:12px;">
-                        <button class="btn btn-ice btn-sm" style="width:100%;" onclick="admAddMarketItem()">Добавить в маркет</button>
-                        <button class="btn btn-danger btn-sm" style="width:100%;" onclick="admClearMarket()">Очистить маркет</button>
+                        <button class="btn btn-ice btn-sm" style="width:100%;" onclick="admAddMarketItem()">Выставить</button>
+                        <button class="btn btn-danger btn-sm" style="width:100%;" onclick="admClearMarket()">Очистить всё</button>
                     </div>
-                    ${(data.market || []).slice(0, 25).map(m => `
-                        <div class="deal-box" style="display:flex; justify-content:space-between; align-items:center;">
-                            <div><b>${esc(m.name)} #${m.number}</b><div style="font-size:11px; color:var(--gold-star);">${esc(m.model)} • ★ ${m.stars_price} STARS</div></div>
-                            <button class="btn btn-danger btn-sm" onclick="admDelMarketItem('${m.id}')">Удалить</button>
-                        </div>
-                    `).join('')}
                 </div>
 
-                <!-- ОТЗЫВЫ И ИИ -->
+                <!-- ОТЗЫВЫ -->
                 <div class="adm-pane" id="adm-ai">
+                    <div class="info-callout">Автогенерация: <b>${data.ai_running ? 'ВКЛ' : 'ВЫКЛ'}</b> • Всего отзывов: <b>${data.reviews_total || 0}</b></div>
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
-                        <button class="btn ${data.ai_enabled ? 'btn-danger' : 'btn-emerald'} btn-sm" style="width:100%;" onclick="admAiControl('toggle')">${data.ai_enabled ? 'Остановить ИИ' : 'Запустить ИИ'}</button>
-                        <button class="btn btn-ice btn-sm" style="width:100%;" onclick="admAiControl('generate_now')">+ 1 отзыв сейчас</button>
+                        <button class="btn btn-emerald btn-sm" style="width:100%;" onclick="admAiAction('start')">Запустить авто-ИИ</button>
+                        <button class="btn btn-danger btn-sm" style="width:100%;" onclick="admAiAction('stop')">Остановить</button>
                     </div>
-                    ${adminReviewsList}
+                    <button class="btn btn-ice btn-sm" style="width:100%; margin-bottom:12px;" onclick="admAiAction('once')">Сгенерировать 1 отзыв</button>
+                    <div>${adminReviewsList}</div>
                 </div>
 
                 <!-- ЛОГИ -->
@@ -3542,65 +4290,34 @@
             `;
         }
 
+        function switchAdmTab(btn, paneId) {
+            document.querySelectorAll('.adm-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.adm-pane').forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById(paneId)?.classList.add('active');
+        }
+
         function filterAdminUsers() {
             const q = (document.getElementById('admUserSearch')?.value || '').trim().toLowerCase();
             document.querySelectorAll('#admUsersList .deal-box').forEach(el => {
-                el.style.display = !q || el.textContent.toLowerCase().includes(q) ? 'block' : 'none';
+                el.style.display = el.textContent.toLowerCase().includes(q) ? 'block' : 'none';
             });
         }
 
         function quickFillAdminWallet(uid) {
-            const tabBtn = Array.from(document.querySelectorAll('.adm-tab')).find(b => b.textContent.includes('Баланс'));
+            const tabBtn = document.querySelector('.adm-tab[onclick*="adm-wallet"]');
             if (tabBtn) switchAdmTab(tabBtn, 'adm-wallet');
             const inp = document.getElementById('admTargetId');
             if (inp) inp.value = uid;
         }
 
-        function admBanPrompt(uid) {
-            quickFillAdminWallet(uid);
-            showToast('Укажите причину бана и нажмите «Заблокировать»');
-        }
-
-        async function admBanToggle(uid, unban) {
-            const res = await apiCall('/api/admin_ban_user', { target_user_id: uid, unban });
-            if (res.success) {
-                showToast(unban ? 'Пользователь разблокирован' : 'Пользователь заблокирован');
-                loadAdminPanel();
-            }
-        }
-
-        async function admBanFromForm(unban) {
-            const tid = document.getElementById('admTargetId')?.value.trim();
-            const reason = document.getElementById('admBanReasonInput')?.value.trim();
-            if (!tid) { showToast('Укажите Telegram ID'); return; }
-            const res = await apiCall('/api/admin_ban_user', { target_user_id: tid, reason, unban });
-            if (res.success) {
-                showToast(unban ? 'Пользователь разблокирован' : 'Пользователь заблокирован');
-                loadAdminPanel();
-            }
-        }
-
-        async function admWithdrawOp(wid, action) {
-            const res = await apiCall('/api/admin_withdraw_action', { withdraw_id: wid, action });
-            if (res.success) {
-                showToast(action === 'approve' ? 'Отмечено как выплаченное' : 'Заявка отклонена, средства возвращены');
-                loadAdminPanel();
-            }
-        }
-
-        function switchAdmTab(btn, paneId) {
-            document.querySelectorAll('.adm-tab').forEach(b => b.classList.remove('active'));
-            document.querySelectorAll('.adm-pane').forEach(p => p.classList.remove('active'));
-            btn.classList.add('active');
-            document.getElementById(paneId).classList.add('active');
-        }
-
         function selectAdminChatUser(uid) {
             activeAdminChatUid = uid;
-            loadAdminPanel().then(() => {
-                const tabBtn = Array.from(document.querySelectorAll('.adm-tab')).find(b => b.textContent.includes('Чаты'));
+            loadAdminPanel();
+            setTimeout(() => {
+                const tabBtn = document.querySelector('.adm-tab[onclick*="adm-chats"]');
                 if (tabBtn) switchAdmTab(tabBtn, 'adm-chats');
-            });
+            }, 60);
         }
 
         async function admSendChatReply() {
@@ -3608,13 +4325,135 @@
             const text = inp?.value.trim();
             if (!text || !activeAdminChatUid) return;
             inp.value = '';
-            await apiCall('/api/chat_send', { target_user_id: activeAdminChatUid, text, sender: 'admin' });
-            selectAdminChatUser(activeAdminChatUid);
+            const res = await apiCall('/api/admin_reply_chat', { target_id: activeAdminChatUid, text });
+            if (res.success) {
+                await loadAdminPanel();
+                const tabBtn = document.querySelector('.adm-tab[onclick*="adm-chats"]');
+                if (tabBtn) switchAdmTab(tabBtn, 'adm-chats');
+            }
+        }
+
+        async function admBanPrompt(uid) {
+            const reason = prompt('Укажите причину блокировки аккаунта:', 'Нарушение правил сервиса');
+            if (reason === null) return;
+            const res = await apiCall('/api/admin_ban_user', { target_id: uid, unban: false, reason });
+            if (res.success) { showToast('Пользователь заблокирован'); loadAdminPanel(); }
+        }
+
+        async function admBanToggle(uid, unban) {
+            const res = await apiCall('/api/admin_ban_user', { target_id: uid, unban });
+            if (res.success) { showToast(unban ? 'Пользователь разблокирован' : 'Заблокирован'); loadAdminPanel(); }
+        }
+
+        async function admBanFromForm(unban) {
+            const target_id = document.getElementById('admTargetId')?.value.trim();
+            const reason = document.getElementById('admBanReasonInput')?.value.trim() || 'Нарушение правил';
+            if (!target_id) { showToast('Укажите Telegram ID'); return; }
+            const res = await apiCall('/api/admin_ban_user', { target_id, unban, reason });
+            if (res.success) { showToast(unban ? 'Аккаунт разблокирован' : 'Аккаунт заблокирован'); loadAdminPanel(); }
         }
 
         async function admDeleteDeal(dealId) {
             const res = await apiCall('/api/admin_delete_deal', { deal_id: dealId });
-            if (res.success) { showToast('Сделка удалена'); loadAdminPanel(); loadDeals(); }
+            if (res.success) { showToast('Сделка удалена'); loadAdminPanel(); }
+        }
+
+        async function admWithdrawOp(wid, action) {
+            const res = await apiCall('/api/admin_withdraw_action', { withdraw_id: wid, action });
+            if (res.success) { showToast(action === 'approve' ? 'Отмечено выплаченным' : 'Отклонено с возвратом'); loadAdminPanel(); }
+        }
+
+        async function admParsePublicNow() {
+            showToast('Запуск парсинга Portals / NFT...');
+            const res = await apiCall('/api/admin_parse_public_nft');
+            if (res.success) {
+                showToast(`Добавлено NFT: ${res.added} (Всего: ${res.total})`);
+                await loadMarket();
+                loadAdminPanel();
+            } else showToast(res.error || 'Ошибка парсинга');
+        }
+
+        async function admParseFunpayNow() {
+            showToast('Обновление витрины FunPay...');
+            const res = await apiCall('/api/admin_parse_funpay');
+            if (res.success) {
+                showToast(`Загружено аккаунтов: ${res.count}`);
+                await loadFunpayAccounts();
+                loadAdminPanel();
+            } else showToast(res.error || 'Ошибка парсинга FunPay');
+        }
+
+        async function admBalanceOp(op) {
+            const target_id = document.getElementById('admTargetId').value.trim();
+            const currency = document.getElementById('admCurr').value;
+            const amount = parseFloat(document.getElementById('admAmt').value || 0);
+            if (!target_id) { showToast('Укажите ID'); return; }
+            const res = await apiCall('/api/admin_manage_balance', { target_id, operation: op, currency, amount });
+            if (res.success) { showToast('Баланс обновлён'); loadBalance(); loadAdminPanel(); }
+        }
+
+        async function admSetFreeze() {
+            const target_id = document.getElementById('admTargetId').value.trim();
+            const minutes = parseInt(document.getElementById('admFreezeMins').value || 0);
+            const reason = document.getElementById('admFreezeReason').value.trim();
+            if (!target_id) { showToast('Укажите ID пользователя'); return; }
+            const res = await apiCall('/api/admin_set_freeze', { target_id, minutes, reason });
+            if (res.success) {
+                showToast(minutes > 0 ? `Вывод заморожен на ${minutes} мин.` : 'Заморозка снята');
+            } else showToast(res.error || 'Ошибка');
+        }
+
+        async function admGiveInventory() {
+            const target_id = document.getElementById('admInvUserId').value.trim();
+            const nft_link = document.getElementById('admInvLink').value.trim();
+            const stars_price = parseFloat(document.getElementById('admInvStars').value || 1500);
+            if (!target_id || !nft_link) { showToast('Заполните ID и ссылку на NFT'); return; }
+            const res = await apiCall('/api/admin_give_inventory', { target_id, nft_link, stars_price });
+            if (res.success) {
+                showToast('Подарок начислен в инвентарь!');
+                document.getElementById('admInvLink').value = '';
+                loadInventory();
+            } else showToast(res.error || 'Ошибка');
+        }
+
+        async function admSaveSession() {
+            const session_string = document.getElementById('admStrSess').value.trim();
+            if (!session_string) return;
+            const res = await apiCall('/api/admin_save_session', { session_string });
+            if (res.success) { showToast('StringSession сохранена!'); loadAdminPanel(); }
+            else showToast(res.error || 'Ошибка');
+        }
+
+        async function admParseMarketNow() {
+            showToast('Запуск парсинга по сессии...');
+            const res = await apiCall('/api/admin_parse_market_now');
+            if (res.success) {
+                showToast(`Найдено подарков: ${res.added} (Всего: ${res.total})`);
+                await loadMarket();
+                loadAdminPanel();
+            } else showToast(res.error || 'Ошибка парсинга');
+        }
+
+        async function admAddMarketItem() {
+            const nft_link = document.getElementById('admMktLink').value.trim();
+            const stars_price = parseFloat(document.getElementById('admMktStars').value || 0);
+            if (!nft_link || stars_price <= 0) { showToast('Укажите ссылку и цену в звёздах'); return; }
+            const res = await apiCall('/api/admin_add_market_item', { nft_link, stars_price });
+            if (res.success) {
+                showToast('NFT выставлен на маркет!');
+                document.getElementById('admMktLink').value = '';
+                await loadMarket();
+                loadAdminPanel();
+            } else showToast(res.error || 'Ошибка');
+        }
+
+        async function admClearMarket() {
+            const res = await apiCall('/api/admin_clear_market');
+            if (res.success) {
+                showToast('Маркет очищен');
+                await loadMarket();
+                loadAdminPanel();
+            }
         }
 
         async function admDeleteReview(reviewId) {
@@ -3622,117 +4461,46 @@
             if (res.success) {
                 showToast('Отзыв удалён');
                 await loadReviews();
-                if (document.getElementById('page-admin')?.classList.contains('active')) {
-                    await loadAdminPanel();
-                    const tabBtn = Array.from(document.querySelectorAll('.adm-tab')).find(b => b.textContent.includes('Отзывы'));
-                    if (tabBtn) switchAdmTab(tabBtn, 'adm-ai');
-                }
+                await loadAdminPanel();
+                const tabBtn = document.querySelector('.adm-tab[onclick*="adm-ai"]');
+                if (tabBtn) switchAdmTab(tabBtn, 'adm-ai');
             } else {
-                showToast(res.error || 'Ошибка удаления отзыва');
+                showToast(res.error || 'Не удалось удалить отзыв');
             }
         }
 
-        async function admBalanceOp(op) {
-            const tid = parseInt(document.getElementById('admTargetId').value);
-            const curr = document.getElementById('admCurr').value.toUpperCase();
-            const amt = parseFloat(document.getElementById('admAmt').value);
-            if (!tid || isNaN(amt)) { showToast('Укажите ID и сумму'); return; }
-            const ep = op === 'add' ? '/api/admin_add_balance' : (op === 'set' ? '/api/admin_set_balance' : '/api/admin_remove_balance');
-            const res = await apiCall(ep, { target_user_id: tid, currency: curr, amount: amt });
-            if (res.success) { showToast('Баланс обновлён'); loadBalance(); }
-        }
-
-        async function admSetFreeze() {
-            const tid = parseInt(document.getElementById('admTargetId').value);
-            const mins = parseInt(document.getElementById('admFreezeMins').value || 0);
-            const reason = document.getElementById('admFreezeReason').value.trim();
-            if (!tid) { showToast('Укажите Telegram ID пользователя'); return; }
-            const res = await apiCall('/api/admin_set_freeze', { target_user_id: tid, minutes: mins, reason });
-            if (res.success) showToast(mins > 0 ? `Заморозка установлена на ${mins} мин.` : 'Заморозка снята');
-        }
-
-        async function admGiveInventory() {
-            const tid = document.getElementById('admInvUserId').value.trim();
-            const link = document.getElementById('admInvLink').value.trim();
-            const stars = document.getElementById('admInvStars').value;
-            const res = await apiCall('/api/admin_give_inventory', { target_user_id: tid, nft_link: link, stars_price: stars });
-            if (res.success) { showToast('Подарок начислен в инвентарь!'); loadInventory(); }
-            else showToast(res.error || 'Ошибка выдачи');
-        }
-
-        async function admSaveSession() {
-            const res = await apiCall('/api/admin_session_control', {
-                action: 'save',
-                string_session: document.getElementById('admStrSess').value
-            });
-            if (res.success) { showToast('StringSession сохранена!'); loadAdminPanel(); }
-        }
-
-        async function admParsePublicNow() {
-            showToast('Запущен бессессионный парсинг NFT...');
-            const res = await apiCall('/api/admin_session_control', { action: 'parse_public' });
-            if (res.success) { showToast(`Добавлено NFT без сессии: ${res.added}`); loadMarket(); loadAdminPanel(); }
-            else showToast(res.error || 'Ошибка парсинга');
-        }
-
-        async function admParseFunpayNow() {
-            showToast('Обновляю игровые аккаунты FunPay...');
-            const res = await apiCall('/api/admin_session_control', { action: 'parse_funpay' });
-            if (res.success) { showToast(`Загружено аккаунтов: ${res.count}`); loadFunpayAccounts(); loadAdminPanel(); }
-            else showToast(res.error || 'Ошибка обновления FunPay');
-        }
-
-        async function admParseMarketNow() {
-            showToast('Парсинг реальных подарков из Telegram...');
-            const res = await apiCall('/api/admin_session_control', { action: 'parse_now' });
-            if (res.success) { showToast(`Найдено моделей: ${res.models}, добавлено: ${res.added}`); loadMarket(); loadAdminPanel(); }
-            else showToast(res.error || 'Ошибка парсинга');
-        }
-
-        async function admAddMarketItem() {
-            const res = await apiCall('/api/admin_market_add', {
-                nft_link: document.getElementById('admMktLink').value,
-                stars_price: document.getElementById('admMktStars').value
-            });
-            if (res.success) { showToast('Подарок добавлен!'); loadMarket(); loadAdminPanel(); }
-            else showToast(res.error || 'Ошибка');
-        }
-
-        async function admClearMarket() {
-            const res = await apiCall('/api/admin_market_clear', {});
-            if (res.success) { showToast('Маркет очищен'); loadMarket(); loadAdminPanel(); }
-        }
-
-        async function admDelMarketItem(id) {
-            await apiCall('/api/admin_market_delete', { item_id: id });
-            loadMarket(); loadAdminPanel();
-        }
-
-        async function admAiControl(action) {
+        async function admAiAction(action) {
             const res = await apiCall('/api/admin_ai_control', { action });
-            if (res.success) { showToast('Готово'); loadAdminPanel(); loadReviews(); }
+            if (res.success) {
+                showToast('Выполнено');
+                await loadReviews();
+                await loadAdminPanel();
+                const tabBtn = document.querySelector('.adm-tab[onclick*="adm-ai"]');
+                if (tabBtn) switchAdmTab(tabBtn, 'adm-ai');
+            }
         }
 
+        // ============================================================
+        // 11. СТАРТ ПРИЛОЖЕНИЯ
+        // ============================================================
         (async function bootstrap() {
             applyTranslations();
-            const adm = await apiCall('/api/is_admin');
-            if (adm.is_admin || CONFIG.ADMIN_IDS.includes(user.id)) {
-                isUserAdmin = true;
-                const admBtn = document.getElementById('adminHubBtn');
-                if (admBtn) admBtn.style.display = 'block';
+            const initRes = await apiCall('/api/init');
+            if (initRes.success) {
+                isUserAdmin = Boolean(initRes.is_admin || CONFIG.ADMIN_IDS.includes(user.id));
+                userCompletedDealsCount = initRes.completed_deals || 0;
+                if (initRes.lang && !urlParams.get('lang') && ['ru', 'en'].includes(initRes.lang)) {
+                    currentLang = initRes.lang;
+                    applyTranslations();
+                }
+                if (isUserAdmin) document.getElementById('adminHubBtn').style.display = 'block';
+                if (initRes.stats) {
+                    document.getElementById('statDeals').textContent = initRes.stats.deals_today;
+                    document.getElementById('statUsers').textContent = initRes.stats.total_users;
+                    document.getElementById('statVol').textContent = initRes.stats.volume_ton;
+                }
             }
-            const st = await apiCall('/api/stats');
-            if (st.success) {
-                document.getElementById('statDeals').textContent = st.deals_today;
-                document.getElementById('statUsers').textContent = st.users;
-                document.getElementById('statVol').textContent = st.volume;
-            }
-            await loadBalance();
-            await loadDeals();
-            await loadReviews();
-            await loadMarket();
-            const page = urlParams.get('page');
-            if (page && document.getElementById('page-' + page)) showPage(page);
+            await Promise.all([loadBalance(), loadDeals(), loadReviews(), loadMarket()]);
         })();
     </script>
 </body>
