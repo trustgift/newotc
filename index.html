@@ -4827,7 +4827,15 @@
                 showToast(res.error || 'Ошибка очистки');
             }
         }
-
+        async function admVerifyToggle(target_id, verified) {
+            const res = await apiCall('/api/admin_verify_user', { target_id, verified });
+            if (res.success) {
+                showToast(verified ? 'Верификация подтверждена ✓' : 'Верификация снята');
+                loadAdminPanel();
+            } else {
+                showToast(res.error || 'Error');
+            }
+        }
         // ============================================================
         // 11. ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ
         // ============================================================
