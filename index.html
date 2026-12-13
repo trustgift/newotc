@@ -1151,6 +1151,233 @@
             display: none; align-items: center; justify-content: center;
             padding: 20px; text-align: center;
         }
+
+        /* =========================================================
+           HLAD ICE — NORTHERN LIGHTS PREMIUM WINTER REDESIGN
+           Visual-only layer: preserves existing markup and behavior.
+           ========================================================= */
+        :root {
+            --bg-deep: #020713;
+            --bg-surface: rgba(8, 20, 40, 0.78);
+            --bg-surface-strong: rgba(8, 19, 38, 0.94);
+            --bg-field: rgba(5, 14, 30, 0.88);
+            --border-crystal: rgba(160, 218, 255, 0.19);
+            --border-highlight: rgba(125, 211, 252, 0.62);
+            --text-primary: #f4faff;
+            --text-secondary: #c1d5e8;
+            --text-muted: #829ab5;
+            --arctic-cyan: #62d4ff;
+            --arctic-ice: #d5f1ff;
+            --aurora-teal: #54efd0;
+            --aurora-violet: #9c9bff;
+            --grad-arctic: linear-gradient(135deg, #e6f8ff 0%, #9be3ff 48%, #55c5f5 100%);
+            --grad-aurora: linear-gradient(115deg, #62eed2 0%, #55cafa 52%, #9b9bff 100%);
+            --radius-2xl: 27px;
+            --radius-xl: 21px;
+            --radius-lg: 17px;
+            --radius-md: 14px;
+        }
+
+        html { min-height: 100%; background: #020713; scroll-behavior: smooth; }
+        body {
+            background: transparent;
+            letter-spacing: -0.012em;
+            padding-top: 42px;
+            padding-bottom: max(112px, calc(104px + env(safe-area-inset-bottom)));
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background:
+                radial-gradient(ellipse at 12% 18%, rgba(35, 202, 183, .10), transparent 34%),
+                radial-gradient(ellipse at 88% 32%, rgba(66, 160, 255, .12), transparent 36%),
+                radial-gradient(ellipse at 50% 100%, rgba(87, 100, 220, .10), transparent 42%),
+                #020713;
+        }
+        .aurora-bg {
+            background:
+                radial-gradient(ellipse at 50% -12%, rgba(20, 82, 119, .48), transparent 48%),
+                linear-gradient(180deg, #061326 0%, #030a17 48%, #020713 100%);
+        }
+        .aurora-wave {
+            width: 175%; height: 410px; top: -145px; left: -38%;
+            opacity: .9;
+            background: radial-gradient(ellipse at center,
+                rgba(69, 244, 202, .25) 0%,
+                rgba(47, 183, 235, .20) 32%,
+                rgba(119, 111, 246, .14) 57%, transparent 76%);
+            filter: blur(48px);
+            animation-duration: 19s;
+        }
+        .aurora-wave.second {
+            top: 20%; height: 390px; opacity: .62;
+            background: radial-gradient(ellipse at center, rgba(47, 190, 255, .16), rgba(92, 111, 239, .11) 48%, transparent 76%);
+            filter: blur(58px);
+            animation-duration: 24s;
+        }
+        #snowCanvas { opacity: .72; }
+
+        .garland-strip {
+            height: 26px;
+            background: linear-gradient(180deg, rgba(2, 7, 19, .9), transparent);
+        }
+        .garland-cord { background: linear-gradient(90deg, transparent, rgba(175, 232, 255, .34), transparent); }
+        .led-lamp:nth-child(4n+1) { background: #75ddff; box-shadow: 0 0 12px #75ddff; }
+        .led-lamp:nth-child(4n+2) { background: #62f0d2; box-shadow: 0 0 12px #62f0d2; }
+        .led-lamp:nth-child(4n+3) { background: #a4a8ff; box-shadow: 0 0 12px #a4a8ff; }
+        .led-lamp:nth-child(4n+4) { background: #c5efff; box-shadow: 0 0 12px #c5efff; }
+
+        .container { max-width: 560px; }
+        .header-bar, .ice-panel, .dock-nav, .modal-window {
+            box-shadow: 0 18px 48px rgba(0, 0, 0, .34), inset 0 1px 0 rgba(230, 248, 255, .075);
+        }
+        .header-bar {
+            position: relative;
+            overflow: hidden;
+            border-color: rgba(161, 224, 255, .25);
+            background: linear-gradient(135deg, rgba(13, 35, 62, .94), rgba(6, 17, 35, .94));
+        }
+        .header-bar::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 18%; right: 18%; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(216, 247, 255, .72), transparent);
+            pointer-events: none;
+        }
+        .logo-crystal, .splash-crystal {
+            background: linear-gradient(145deg, #dff8ff 0%, #7ddcff 42%, #5bdbd1 100%);
+            box-shadow: 0 0 26px rgba(72, 198, 255, .38), inset 0 1px 0 rgba(255,255,255,.9);
+        }
+        .logo-title { letter-spacing: .045em; }
+        .ice-panel {
+            background: linear-gradient(145deg, rgba(13, 31, 56, .86), rgba(5, 15, 31, .88));
+            border-color: rgba(154, 216, 255, .20);
+            box-shadow: 0 16px 38px rgba(0,0,0,.32), inset 0 1px 0 rgba(226,247,255,.075);
+        }
+        .ice-panel::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            pointer-events: none;
+            background: linear-gradient(125deg, rgba(203,241,255,.045), transparent 32%, transparent 72%, rgba(91,208,255,.035));
+        }
+        .hero-arctic {
+            background:
+                radial-gradient(ellipse at 100% 0%, rgba(69, 239, 205, .18), transparent 48%),
+                linear-gradient(145deg, rgba(18, 61, 86, .78), rgba(8, 26, 49, .96) 62%, rgba(7, 17, 36, .98));
+            border-color: rgba(112, 221, 255, .42);
+            box-shadow: 0 18px 42px rgba(0,0,0,.36), 0 0 28px rgba(49, 180, 232, .08), inset 0 1px 0 rgba(235,250,255,.16);
+        }
+        .hero-heading { letter-spacing: -.035em; text-shadow: 0 3px 22px rgba(112, 211, 255, .13); }
+        .hero-pill { background: rgba(80, 207, 238, .13); border-color: rgba(132, 224, 255, .3); }
+
+        .bento-stat, .hub-card, .feature-box, .timeline-item,
+        .acc-card, .deal-box, .rev-box, .model-check-item,
+        .verif-option-card, .tg-dialog-item, .upg-pick-card,
+        .nft-tile, .vo-card {
+            border-color: rgba(153, 213, 250, .18);
+            box-shadow: inset 0 1px 0 rgba(232, 248, 255, .045);
+        }
+        .bento-stat { background: linear-gradient(155deg, rgba(21, 48, 77, .82), rgba(6, 17, 35, .94)); }
+        .bento-stat b { text-shadow: 0 0 18px rgba(100, 209, 255, .16); }
+        .hub-card { background: linear-gradient(155deg, rgba(17, 42, 69, .88), rgba(6, 17, 34, .94)); }
+        .hub-card i, .feature-box .f-ico { color: #69e5e0; }
+        .action-tile:not(.primary) { background: linear-gradient(145deg, rgba(12, 31, 55, .92), rgba(5, 15, 30, .96)); }
+        .action-tile.primary, .btn-ice, .seg-btn.active, .sort-seg-btn.active, .adm-tab.active {
+            background: linear-gradient(115deg, #dff8ff 0%, #91e2ff 46%, #68e4d5 100%);
+            color: #041321;
+            box-shadow: 0 8px 24px rgba(66, 190, 235, .22), inset 0 1px 0 rgba(255,255,255,.72);
+        }
+        .btn-aurora { background: linear-gradient(115deg, #5debd0, #5ac9f5 55%, #a19cff); color: #041321; }
+        .btn-glass, .chip-btn, .col-pill, .preset-chip, .adm-tab {
+            background: linear-gradient(145deg, rgba(15, 34, 59, .92), rgba(5, 15, 30, .96));
+            border-color: rgba(158, 218, 255, .2);
+        }
+        .btn, .chip-btn, .action-tile, .hub-card, .dock-item, .col-pill, .preset-chip,
+        .seg-btn, .sort-seg-btn, .adm-tab, .cs-trigger, .cs-option {
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible,
+        .cs-trigger:focus-visible, .dock-item:focus-visible {
+            outline: 2px solid rgba(133, 225, 255, .88);
+            outline-offset: 3px;
+        }
+        .market-search-wrap input, .field input, .field textarea {
+            background: linear-gradient(145deg, rgba(7, 19, 38, .98), rgba(4, 12, 26, .98));
+            border-color: rgba(151, 211, 249, .2);
+        }
+        .market-search-wrap input:focus, .field input:focus, .field textarea:focus {
+            border-color: rgba(100, 213, 255, .72);
+            box-shadow: 0 0 0 3px rgba(70, 190, 240, .09), 0 0 20px rgba(56, 189, 248, .12);
+        }
+        .nft-tile {
+            background: linear-gradient(165deg, rgba(17, 39, 68, .96), rgba(5, 14, 29, .99));
+            box-shadow: 0 9px 24px rgba(0,0,0,.2), inset 0 1px 0 rgba(225,246,255,.06);
+        }
+        .nft-tile-art {
+            background: radial-gradient(circle at 50% 38%, rgba(75, 197, 244, .24), rgba(7, 19, 38, .98) 76%);
+        }
+        .nft-tile:hover { box-shadow: 0 14px 30px rgba(41, 167, 224, .16), inset 0 1px 0 rgba(225,246,255,.08); }
+        .nft-price-row { background: rgba(66, 179, 226, .09); border-color: rgba(122, 214, 255, .19); }
+        .upg-wheel-arena {
+            background: radial-gradient(circle at 50% 42%, rgba(67, 218, 197, .15), rgba(10, 28, 51, .65) 48%, rgba(4, 13, 28, .98) 78%);
+            box-shadow: inset 0 1px 0 rgba(231, 249, 255, .08), 0 14px 34px rgba(0,0,0,.25);
+        }
+        .upg-pick-card { background: linear-gradient(155deg, rgba(18, 43, 70, .92), rgba(5, 15, 31, .98)); }
+        .custom-select.open .cs-trigger { box-shadow: 0 0 0 3px rgba(73, 193, 241, .09); }
+        .cs-menu { background: rgba(5, 16, 33, .985); }
+        .dock-nav {
+            bottom: max(10px, env(safe-area-inset-bottom));
+            background: linear-gradient(145deg, rgba(10, 25, 47, .97), rgba(4, 13, 28, .98));
+            border-color: rgba(151, 215, 255, .24);
+            box-shadow: 0 14px 42px rgba(0,0,0,.58), inset 0 1px 0 rgba(232,248,255,.08);
+        }
+        .dock-item { min-height: 52px; }
+        .dock-item.active {
+            color: #dff8ff;
+            background: linear-gradient(145deg, rgba(67, 191, 235, .2), rgba(79, 220, 202, .11));
+            box-shadow: inset 0 0 0 1px rgba(128, 222, 255, .16);
+        }
+        .modal-overlay { background: rgba(1, 6, 16, .82); }
+        .modal-window {
+            background: linear-gradient(145deg, rgba(13, 32, 57, .99), rgba(4, 14, 30, .99));
+            border-color: rgba(137, 219, 255, .38);
+        }
+        .toast-alert { background: rgba(7, 22, 42, .97); border-color: rgba(105, 215, 255, .72); }
+        .info-callout { background: rgba(60, 178, 224, .09); border-color: rgba(119, 214, 255, .32); }
+        .chat-msg.admin { background: linear-gradient(145deg, rgba(22, 46, 75, .95), rgba(9, 23, 43, .98)); }
+        .chat-msg.user { background: linear-gradient(115deg, #dff8ff, #91e2ff 55%, #6ce5d5); }
+
+        @media (max-width: 380px) {
+            body { padding-left: 10px; padding-right: 10px; }
+            .ice-panel { padding: 15px; border-radius: 22px; }
+            .header-bar { padding: 10px 12px; }
+            .bento-stat { padding: 10px 5px; }
+            .bento-stat b { font-size: 13px; }
+            .hub-card { padding: 10px 5px; }
+            .hub-card b { font-size: 11px; }
+            .nft-tile-art { height: 126px; }
+            .nft-tile-art img { width: 90px; height: 90px; }
+            .dock-nav { left: 7px; right: 7px; }
+            .dock-item { font-size: 9px; }
+        }
+        @media (min-width: 700px) {
+            body { padding-top: 48px; }
+            .container { max-width: 560px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                scroll-behavior: auto !important;
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: .01ms !important;
+            }
+        }
+
     </style>
 </head>
 <body>
