@@ -2243,6 +2243,19 @@ async def handle_web_request(request: web.Request):
     endpoint = request.path
 
     if request.method == "GET" and not endpoint.startswith("/api/"):
+        # Serve the Mini App itself from the site root when the HTML file is
+        # deployed beside this bot script. Keep a JSON health response as a
+        # fallback for health-check paths and missing frontend deployments.
+        if endpoint in ("/", "/index.html"):
+            html_path = os.path.join(
+                os.path.dirname(os.path.abspath(__file__)),
+                "HLAD_ICE_Northern_Lights_FIXED.html",
+            )
+            if os.path.isfile(html_path):
+                return web.FileResponse(
+                    html_path,
+                    headers={"Cache-Control": "no-cache"},
+                )
         return web.json_response({"status": "running"}, headers=headers)
 
     if request.method != "POST":
