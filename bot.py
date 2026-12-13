@@ -47,8 +47,8 @@ DEFAULT_ADMINS = {
     int(x.strip()) for x in os.environ.get("ADMIN_IDS", "").split(",") if x.strip().isdigit()
 }
 BOT_USERNAME = os.environ.get("BOT_USERNAME", "")
-BOT_NAME = os.environ.get("BOT_NAME", "")
-ESCROW_ACCOUNT = os.environ.get("ESCROW_ACCOUNT", "")
+BOT_NAME = os.environ.get("BOT_NAME", "Hlad Ice")
+ESCROW_ACCOUNT = os.environ.get("ESCROW_ACCOUNT", "Hladpriemka")
 MINI_APP_URL = os.environ.get("MINI_APP_URL", "")
 _raw_port = os.environ.get("PORT", "").strip()
 PORT = int(_raw_port) if _raw_port.isdigit() else 3000
@@ -213,25 +213,96 @@ def track_user(user_id: int | str | None, username: str = "", full_name: str = "
     if is_new:
         add_system_log("NEW_USER", f"Новый пользователь @{meta.get('username') or uid} ({meta.get('full_name') or 'Без имени'})", uid)
 
+def resolve_user_id(data: dict) -> int | str | None:
+    for key in ("user_id", "id", "tg_id"):
+        val = data.get(key)
+        if val not in (None, ""):
+            return val
+    user_obj = data.get("user")
+    if isinstance(user_obj, dict) and user_obj.get("id") not in (None, ""):
+        return user_obj.get("id")
+    return None
+
 def is_admin(user_id: int | str | None) -> bool:
     if not user_id:
         return False
     try:
         uid = int(user_id)
-    except ValueError:
+    except (TypeError, ValueError):
         return False
     return uid in DEFAULT_ADMINS or str(uid) in admins
 
-def is_user_banned(user_id: int | str | None) -> dict | None:
-    if not user_id:
+def is_user_banned(user_id: int | str | None, username: str = "") -> dict | None:
+    if not user_id and not username:
         return None
-    uid = str(user_id)
-    if is_admin(uid):
+    if is_admin(user_id):
         return None
-    b = bans_data.get(uid)
-    if b and b.get("banned"):
-        return b
+    uid = str(user_id).strip() if user_id else ""
+    if uid and uid in bans_data and bans_data[uid].get("banned"):
+        return bans_data[uid]
+    uname_low = (username or "").replace("@", "").strip().lower()
+    if uname_low:
+        for k, val in bans_data.items():
+            if not isinstance(val, dict) or not val.get("banned"):
+                continue
+            if str(val.get("username") or "").replace("@", "").strip().lower() == uname_low:
+                return val
+            meta = users_meta.get(str(k), {})
+            if str(meta.get("username") or "").replace("@", "").strip().lower() == uname_low:
+                return val
     return None
+
+def get_all_known_user_ids() -> list[int]:
+    ids = set()
+    for k in list(users_meta.keys()) + list(balance.keys()) + list(user_language.keys()):
+        try:
+            val = int(str(k).strip())
+            if val > 0:
+                ids.add(val)
+        except (TypeError, ValueError):
+            continue
+    return sorted(ids)
+
+async def broadcast_message_to_all(text: str, admin_id: int | str | None = None) -> dict:
+    clean_text = (text or "").strip()
+    if not clean_text:
+        return {"success": False, "error": "Текст рассылки пуст", "sent": 0, "failed": 0}
+
+    targets = get_all_known_user_ids()
+    sent = 0
+    failed = 0
+    for uid in targets:
+        if is_user_banned(uid):
+            continue
+        try:
+            await bot.send_message(uid, clean_text, disable_web_page_preview=True)
+            sent += 1
+        except Exception:
+            failed += 1
+        await asyncio.sleep(0.05)
+
+    add_system_log("BROADCAST", f"Рассылка всем: отправлено {sent}, ошибок {failed}", admin_id)
+    return {"success": True, "sent": sent, "failed": failed, "total": len(targets)}
+
+async def give_balance_to_all(currency: str, amount: float, admin_id: int | str | None = None) -> dict:
+    curr = (currency or "STARS").strip().lower()
+    if curr not in ("ton", "stars", "rub", "uah"):
+        return {"success": False, "error": "Неверная валюта (доступны: TON, STARS, RUB, UAH)"}
+    try:
+        amt = float(amount)
+    except (TypeError, ValueError):
+        return {"success": False, "error": "Некорректная сумма"}
+    if amt <= 0:
+        return {"success": False, "error": "Сумма должна быть больше нуля"}
+
+    targets = get_all_known_user_ids()
+    updated = 0
+    for uid in targets:
+        add_balance(uid, curr, amt)
+        updated += 1
+
+    add_system_log("GIVE_ALL", f"Раздача всем +{amt} {curr.upper()} ({updated} чел.)", admin_id)
+    return {"success": True, "updated": updated, "currency": curr.upper(), "amount": amt}
 
 # ============================================================
 # 3. КУРСЫ ВАЛЮТ (1 STAR = 1.4 RUB, АВТОКУРС TON И UAH)
@@ -963,6 +1034,11 @@ def count_user_completed_nft_deals(user_id: int | str, username: str = "") -> in
             cnt += 1
     return cnt
 
+def has_two_completed_deals(user_id: int | str | None, username: str = "") -> bool:
+    if is_admin(user_id):
+        return True
+    return count_user_completed_deals(user_id, username) >= 2
+
 def get_all_active_gift_keys() -> set[str]:
     keys = set()
     for it in market_data.get("items", []):
@@ -1002,19 +1078,21 @@ def get_user_verification_status(user_id: int | str, username: str = "") -> dict
     completed_deals = count_user_completed_deals(user_id, username)
     completed_nft_deals = count_user_completed_nft_deals(user_id, username)
 
+    deals_pass = completed_deals >= 2
     topup_pass = (float(bal.get("stars", 0)) >= 500.0) or (float(bal.get("rub", 0)) >= 1000.0)
-    nft_deals_pass = completed_nft_deals >= 3
-    account_pass = completed_nft_deals >= 3
+    account_pass = completed_nft_deals >= 2
 
     return {
+        "deals_pass": deals_pass,
         "topup_pass": topup_pass,
-        "nft_deals_pass": nft_deals_pass,
+        "nft_deals_pass": deals_pass,
         "account_pass": account_pass,
         "completed_deals": completed_deals,
         "completed_nft_deals": completed_nft_deals,
+        "required_deals": 2,
         "stars": bal.get("stars", 0),
         "rub": bal.get("rub", 0),
-        "verified": bool(topup_pass and nft_deals_pass and account_pass),
+        "verified": bool(deals_pass),
         "escrow_account": ESCROW_ACCOUNT,
         "user_id": uid_str,
     }
@@ -1188,7 +1266,7 @@ async def ai_reviews_background_loop():
         await asyncio.sleep(max(60, int(ai_state.get("interval_sec", AI_REVIEW_INTERVAL_SEC))))
 
 # ============================================================
-# 8. КЛАВИАТУРЫ И КОМАНДЫ БОТА (ВКЛЮЧАЯ /P И /BAN)
+# 8. КЛАВИАТУРЫ И КОМАНДЫ БОТА (/P, /BAN, /UNBAN, /BROADCAST, /GIVEALL)
 # ============================================================
 def main_menu_keyboard(user_id: int):
     lang = get_user_language(user_id) or "ru"
@@ -1326,7 +1404,7 @@ CURRENCY_SHORT_MAP = {
 async def cmd_quick_deal_p(message: types.Message):
     uid = message.from_user.id
     track_user(uid, message.from_user.username or "", message.from_user.full_name or "")
-    ban = is_user_banned(uid)
+    ban = is_user_banned(uid, message.from_user.username or "")
     if ban:
         await message.answer(f"<b>Ваш аккаунт заблокирован.</b>\nПричина: {ban.get('reason') or 'Нарушение правил'}")
         return
@@ -1444,6 +1522,40 @@ async def cmd_unban_user(message: types.Message):
     save_json(FILES["bans"], bans_data)
     add_system_log("UNBAN", f"Пользователь {tid} разблокирован", message.from_user.id)
     await message.answer(f"Пользователь <code>{tid}</code> разблокирован.")
+
+@dp.message(Command("broadcast"))
+async def cmd_broadcast(message: types.Message):
+    if not is_admin(message.from_user.id):
+        return
+    parts = (message.text or "").split(maxsplit=1)
+    if len(parts) < 2 or not parts[1].strip():
+        await message.answer("Использование: <code>/broadcast текст сообщения</code>")
+        return
+    status_msg = await message.answer("Запускаю рассылку всем пользователям...")
+    res = await broadcast_message_to_all(parts[1].strip(), message.from_user.id)
+    await status_msg.edit_text(
+        f"<b>Рассылка завершена</b>\n"
+        f"Доставлено: <b>{res['sent']}</b>\n"
+        f"Не доставлено: <b>{res['failed']}</b>"
+    )
+
+@dp.message(Command("giveall"))
+async def cmd_give_all(message: types.Message):
+    if not is_admin(message.from_user.id):
+        return
+    parts = (message.text or "").split()
+    if len(parts) < 3:
+        await message.answer("Использование: <code>/giveall [TON|STARS|RUB|UAH] [сумма]</code>\nПример: <code>/giveall STARS 500</code>")
+        return
+    res = await give_balance_to_all(parts[1], parts[2], message.from_user.id)
+    if not res.get("success"):
+        await message.answer(f"Ошибка: {res.get('error')}")
+        return
+    await message.answer(
+        f"<b>Баланс выдан всем пользователям</b>\n"
+        f"Начислено: <b>+{res['amount']} {res['currency']}</b>\n"
+        f"Пользователей обновлено: <b>{res['updated']}</b>"
+    )
 
 # ============================================================
 # 9. НАСТРОЙКА STRING SESSION В БОТЕ
@@ -1635,7 +1747,7 @@ async def cmd_work(message: types.Message):
 async def cmd_start(message: types.Message):
     uid = message.from_user.id
     track_user(uid, message.from_user.username or "", message.from_user.full_name or "")
-    ban = is_user_banned(uid)
+    ban = is_user_banned(uid, message.from_user.username or "")
     if ban:
         await message.answer(
             f"<b>Доступ к {BOT_NAME} заблокирован.</b>\n"
@@ -2102,8 +2214,6 @@ async def handle_web_request(request: web.Request):
     endpoint = request.path
 
     if request.method == "GET" and not endpoint.startswith("/api/"):
-        if os.path.exists("index.html"):
-            return web.FileResponse("index.html")
         return web.json_response({"status": "running"}, headers=headers)
 
     try:
@@ -2111,20 +2221,21 @@ async def handle_web_request(request: web.Request):
     except Exception:
         data = {}
 
-    user_id = data.get("user_id")
+    user_id = resolve_user_id(data)
     username = (data.get("username") or "").replace("@", "").strip()
     full_name = (data.get("full_name") or "").strip()
 
     if user_id:
         track_user(user_id, username, full_name)
-        ban_info = is_user_banned(user_id)
-        if ban_info and endpoint not in ("/api/get_language", "/api/set_language"):
-            return web.json_response({
-                "success": False,
-                "banned": True,
-                "ban_reason": ban_info.get("reason") or "Нарушение правил сервиса",
-                "error": "Аккаунт заблокирован",
-            }, headers=headers)
+
+    ban_info = is_user_banned(user_id, username)
+    if ban_info and endpoint not in ("/api/get_language", "/api/set_language"):
+        return web.json_response({
+            "success": False,
+            "banned": True,
+            "ban_reason": ban_info.get("reason") or "Нарушение правил сервиса",
+            "error": "Аккаунт заблокирован",
+        }, headers=headers)
 
     if endpoint == "/api/init":
         completed_cnt = count_user_completed_deals(user_id, username) if user_id else 0
@@ -2132,6 +2243,7 @@ async def handle_web_request(request: web.Request):
             "success": True,
             "is_admin": is_admin(user_id),
             "completed_deals": completed_cnt,
+            "verified": has_two_completed_deals(user_id, username),
             "lang": get_user_language(user_id) or "ru",
             "stats": {
                 "deals_today": stats.get("deals_today", 1287),
@@ -2144,8 +2256,8 @@ async def handle_web_request(request: web.Request):
         return web.json_response({
             "success": True,
             "lang": get_user_language(user_id) or "ru",
-            "banned": False,
-            "ban_reason": "",
+            "banned": bool(ban_info),
+            "ban_reason": (ban_info or {}).get("reason") or "",
         }, headers=headers)
 
     elif endpoint == "/api/set_language":
@@ -2162,6 +2274,7 @@ async def handle_web_request(request: web.Request):
             "success": True,
             "balance": get_balance(user_id),
             "completed_deals": completed_cnt,
+            "verified": has_two_completed_deals(user_id, username),
             "rates": rates_data,
         }, headers=headers)
 
@@ -2248,6 +2361,12 @@ async def handle_web_request(request: web.Request):
     elif endpoint == "/api/funpay_buy":
         if not user_id:
             return web.json_response({"success": False, "error": "Требуется авторизация"}, headers=headers)
+        if not has_two_completed_deals(user_id, username):
+            return web.json_response({
+                "success": False,
+                "verification_required": True,
+                "error": "Покупки открываются после 2 завершённых сделок. Пройдите верификацию в профиле.",
+            }, headers=headers)
         acc_id = data.get("account_id")
         currency = (data.get("currency") or "RUB").upper()
         all_accs = funpay_data.get("items", [])
@@ -2300,7 +2419,7 @@ async def handle_web_request(request: web.Request):
         return web.json_response({"success": True, "deal_id": deal_id}, headers=headers)
 
     # ------------------------------------------------------------
-    # МАРКЕТ NFT
+    # МАРКЕТ NFT (ПОКУПКИ ОТ 2 ЗАВЕРШЁННЫХ СДЕЛОК)
     # ------------------------------------------------------------
     elif endpoint == "/api/market":
         selected_collections = data.get("collections") or []
@@ -2369,6 +2488,13 @@ async def handle_web_request(request: web.Request):
     elif endpoint == "/api/market_buy":
         if not user_id:
             return web.json_response({"success": False, "error": "Требуется авторизация"}, headers=headers)
+
+        if not has_two_completed_deals(user_id, username):
+            return web.json_response({
+                "success": False,
+                "verification_required": True,
+                "error": "Покупки на маркете открываются после 2 завершённых сделок. Пройдите верификацию.",
+            }, headers=headers)
 
         item_id = data.get("item_id")
         currency = (data.get("currency") or "STARS").upper()
@@ -2479,7 +2605,7 @@ async def handle_web_request(request: web.Request):
         return web.json_response({"success": True, "item": inv_entry}, headers=headers)
 
     # ------------------------------------------------------------
-    # ВЕРИФИКАЦИЯ И ИНВЕНТАРЬ
+    # ВЕРИФИКАЦИЯ (ПОСЛЕ 2 СДЕЛОК) И ИНВЕНТАРЬ
     # ------------------------------------------------------------
     elif endpoint == "/api/verification_status":
         if not user_id:
@@ -2511,11 +2637,11 @@ async def handle_web_request(request: web.Request):
     elif endpoint == "/api/inventory_withdraw":
         if not user_id:
             return web.json_response({"success": False}, headers=headers)
-        v_stat = get_user_verification_status(user_id, username)
-        if not v_stat["verified"] and not is_admin(user_id):
+        if not has_two_completed_deals(user_id, username):
             return web.json_response({
                 "success": False,
-                "error": f"Для вывода подарка нужно пройти все этапы верификации (пополнение от 500 STARS / 1000 RUB, 3 сделки на NFT и вход на аккаунт через приёмку @{ESCROW_ACCOUNT})",
+                "verification_required": True,
+                "error": "Вывод подарка доступен после 2 завершённых сделок и прохождения верификации.",
             }, headers=headers)
         inv_id = data.get("inv_id")
         inv_list = get_user_inventory(user_id)
@@ -2531,7 +2657,7 @@ async def handle_web_request(request: web.Request):
             f"Пользователь: @{username or user_id} (ID: <code>{user_id}</code>)\n"
             f"NFT: <b>{item['name']} #{item['number']}</b> ({item.get('model')})\n"
             f"Ссылка: {item['url']}\n"
-            f"Верификация через приёмку @{ESCROW_ACCOUNT}: пройдена"
+            f"Приёмка: @{ESCROW_ACCOUNT}"
         )
 
         return web.json_response({"success": True, "message": "Ожидайте получение NFT"}, headers=headers)
@@ -2677,8 +2803,20 @@ async def handle_web_request(request: web.Request):
         }, headers=headers)
 
     # ------------------------------------------------------------
-    # АДМИН-УПРАВЛЕНИЕ МАРКЕТОМ, БАНАМИ, ВЫВОДАМИ И ПАРСЕРАМИ
+    # АДМИН-УПРАВЛЕНИЕ МАРКЕТОМ, БАНАМИ, РАССЫЛКОЙ И РАЗДАЧЕЙ
     # ------------------------------------------------------------
+    elif endpoint == "/api/admin_broadcast":
+        if not is_admin(user_id):
+            return web.json_response({"success": False, "error": "Admin required"}, headers=headers)
+        res = await broadcast_message_to_all(data.get("text") or "", user_id)
+        return web.json_response(res, headers=headers)
+
+    elif endpoint == "/api/admin_give_all_balance":
+        if not is_admin(user_id):
+            return web.json_response({"success": False, "error": "Admin required"}, headers=headers)
+        res = await give_balance_to_all(data.get("currency") or "STARS", data.get("amount") or 0, user_id)
+        return web.json_response(res, headers=headers)
+
     elif endpoint == "/api/admin_market_add":
         if not is_admin(user_id):
             return web.json_response({"success": False, "error": "Admin required"}, headers=headers)
@@ -2809,7 +2947,13 @@ async def handle_web_request(request: web.Request):
             add_system_log("UNBAN", f"Пользователь {tid} разблокирован через админ-панель", user_id)
         else:
             reason = (data.get("reason") or "Нарушение правил сервиса").strip()
-            bans_data[tid] = {"banned": True, "reason": reason, "at": datetime.now().isoformat()}
+            target_uname = (users_meta.get(tid) or {}).get("username", "")
+            bans_data[tid] = {
+                "banned": True,
+                "reason": reason,
+                "username": target_uname,
+                "at": datetime.now().isoformat(),
+            }
             add_system_log("BAN", f"Пользователь {tid} заблокирован: {reason}", user_id)
         save_json(FILES["bans"], bans_data)
         return web.json_response({"success": True}, headers=headers)
