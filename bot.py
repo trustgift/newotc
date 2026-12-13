@@ -3,11 +3,14 @@ import atexit
 import json
 import os
 import re
+import hashlib
+import hmac
+import time
 import signal
 import uuid
 import random
 from datetime import datetime, timedelta
-from urllib.parse import quote
+from urllib.parse import quote, parse_qsl
 from aiogram import Bot, Dispatcher, types
 from aiogram.filters import Command
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
@@ -212,6 +215,32 @@ def track_user(user_id: int | str | None, username: str = "", full_name: str = "
     save_json(FILES["users_meta"], users_meta)
     if is_new:
         add_system_log("NEW_USER", f"Новый пользователь @{meta.get('username') or uid} ({meta.get('full_name') or 'Без имени'})", uid)
+
+def verify_telegram_webapp_init_data(init_data: str) -> dict | None:
+    """Validate Telegram Mini App initData and return its signed user object."""
+    if not init_data or not BOT_TOKEN:
+        return None
+    try:
+        pairs = dict(parse_qsl(init_data, keep_blank_values=True, strict_parsing=True))
+        received_hash = pairs.pop("hash", "")
+        if not received_hash:
+            return None
+        check_string = "\n".join(f"{key}={value}" for key, value in sorted(pairs.items()))
+        secret_key = hmac.new(b"WebAppData", BOT_TOKEN.encode("utf-8"), hashlib.sha256).digest()
+        calculated_hash = hmac.new(secret_key, check_string.encode("utf-8"), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(calculated_hash, received_hash):
+            return None
+        auth_date = int(pairs.get("auth_date", "0"))
+        now = int(time.time())
+        if auth_date <= 0 or auth_date > now + 60 or now - auth_date > 86400:
+            return None
+        user_data = json.loads(pairs.get("user", "{}"))
+        if not isinstance(user_data, dict) or not user_data.get("id"):
+            return None
+        return user_data
+    except (ValueError, TypeError, json.JSONDecodeError):
+        return None
+
 
 def resolve_user_id(data: dict) -> int | str | None:
     for key in ("user_id", "id", "tg_id"):
@@ -2216,14 +2245,21 @@ async def handle_web_request(request: web.Request):
     if request.method == "GET" and not endpoint.startswith("/api/"):
         return web.json_response({"status": "running"}, headers=headers)
 
+    if request.method != "POST":
+        return web.json_response({"success": False, "error": "POST required"}, headers=headers, status=405)
+
     try:
         data = await request.json()
     except Exception:
         data = {}
 
-    user_id = resolve_user_id(data)
-    username = (data.get("username") or "").replace("@", "").strip()
-    full_name = (data.get("full_name") or "").strip()
+    # Never trust user_id/username from request JSON. Telegram signs initData with the bot token.
+    tg_user = verify_telegram_webapp_init_data(data.get("init_data") or data.get("initData") or "")
+    if not tg_user:
+        return web.json_response({"success": False, "error": "Telegram authorization failed"}, headers=headers, status=401)
+    user_id = tg_user.get("id")
+    username = (tg_user.get("username") or "").replace("@", "").strip()
+    full_name = " ".join(x for x in (tg_user.get("first_name"), tg_user.get("last_name")) if x).strip()
 
     if user_id:
         track_user(user_id, username, full_name)
@@ -2607,6 +2643,17 @@ async def handle_web_request(request: web.Request):
     # ------------------------------------------------------------
     # ВЕРИФИКАЦИЯ (ПОСЛЕ 2 СДЕЛОК) И ИНВЕНТАРЬ
     # ------------------------------------------------------------
+    elif endpoint == "/api/verify_user":
+        if not user_id:
+            return web.json_response({"success": False, "verified": False, "error": "user_id required"}, headers=headers)
+        verification = get_user_verification_status(user_id, username)
+        return web.json_response({
+            "success": bool(verification.get("verified")),
+            "verified": bool(verification.get("verified")),
+            "verification": verification,
+            "error": "Верификация доступна после выполнения условий сервиса" if not verification.get("verified") else "",
+        }, headers=headers)
+
     elif endpoint == "/api/verification_status":
         if not user_id:
             return web.json_response({"success": False, "error": "user_id required"}, headers=headers)
@@ -2865,7 +2912,7 @@ async def handle_web_request(request: web.Request):
     elif endpoint == "/api/admin_give_inventory":
         if not is_admin(user_id):
             return web.json_response({"success": False, "error": "Admin required"}, headers=headers)
-        target_uid = str(data.get("target_user_id") or "").strip()
+        target_uid = str(data.get("target_user_id") or data.get("target_id") or "").strip()
         nft_link = (data.get("nft_link") or "").strip()
         stars_price = float(data.get("stars_price") or 500)
         if not target_uid or not nft_link:
@@ -2915,12 +2962,24 @@ async def handle_web_request(request: web.Request):
         save_json(FILES["market"], market_data)
         return web.json_response({"success": True}, headers=headers)
 
-    elif endpoint == "/api/admin_session_control":
+    elif endpoint in (
+        "/api/admin_session_control", "/api/admin_set_session",
+        "/api/admin_parse_market_session", "/api/admin_parse_public_gifts",
+        "/api/admin_parse_funpay",
+    ):
         if not is_admin(user_id):
             return web.json_response({"success": False, "error": "Admin required"}, headers=headers)
         action = data.get("action")
+        if endpoint == "/api/admin_set_session":
+            action = "save"
+        elif endpoint == "/api/admin_parse_market_session":
+            action = "parse_now"
+        elif endpoint == "/api/admin_parse_public_gifts":
+            action = "parse_public"
+        elif endpoint == "/api/admin_parse_funpay":
+            action = "parse_funpay"
         if action == "save":
-            sess = (data.get("string_session") or "").strip()
+            sess = (data.get("string_session") or data.get("session_string") or "").strip()
             if sess:
                 telethon_cfg["string_session"] = sess
                 telethon_cfg["auto_parse"] = True
@@ -2934,12 +2993,14 @@ async def handle_web_request(request: web.Request):
             return web.json_response(res, headers=headers)
         elif action == "parse_funpay":
             res = await refresh_funpay_accounts()
+            res["added"] = res.get("count", len(res.get("items", [])))
             return web.json_response(res, headers=headers)
+        return web.json_response({"success": False, "error": "Unknown admin session action"}, headers=headers)
 
     elif endpoint == "/api/admin_ban_user":
         if not is_admin(user_id):
             return web.json_response({"success": False, "error": "Admin required"}, headers=headers)
-        tid = str(data.get("target_user_id") or "").strip()
+        tid = str(data.get("target_user_id") or data.get("target_id") or "").strip()
         if not tid:
             return web.json_response({"success": False, "error": "Укажите ID пользователя"}, headers=headers)
         if data.get("unban"):
@@ -3052,6 +3113,31 @@ async def handle_web_request(request: web.Request):
         save_json(FILES["reviews"], reviews_data)
         add_system_log("REVIEW", f"Новый отзыв ({rating}★) на {amount} {currency}", user_id)
         return web.json_response({"success": True, "review": entry}, headers=headers)
+
+    elif endpoint == "/api/admin_generate_reviews":
+        if not is_admin(user_id):
+            return web.json_response({"success": False, "error": "Admin required"}, headers=headers)
+        try:
+            requested_count = max(1, min(20, int(data.get("count") or 5)))
+        except (TypeError, ValueError):
+            requested_count = 5
+        added = 0
+        for _ in range(requested_count):
+            entry = await generate_ai_review_entry()
+            if not entry:
+                break
+            # generate_ai_review_entry() already persists the generated item.
+            added += 1
+        if not added:
+            return web.json_response({"success": False, "error": "Не удалось сгенерировать отзывы: проверьте AI_API_KEY и доступность AI API"}, headers=headers)
+        return web.json_response({"success": True, "added": added, "reviews": reviews_data.get("items", [])[:60]}, headers=headers)
+
+    elif endpoint == "/api/admin_clear_reviews":
+        if not is_admin(user_id):
+            return web.json_response({"success": False, "error": "Admin required"}, headers=headers)
+        reviews_data["items"] = []
+        save_json(FILES["reviews"], reviews_data)
+        return web.json_response({"success": True, "reviews": []}, headers=headers)
 
     elif endpoint in ("/api/admin_ai_control", "/api/admin_delete_review"):
         if not is_admin(user_id):
@@ -3237,6 +3323,8 @@ async def handle_web_request(request: web.Request):
         if deal_id not in deals:
             return web.json_response({"success": False, "error": "Сделка не найдена"}, headers=headers)
         deal = deals[deal_id]
+        if str(deal.get("buyer_id")) != str(user_id):
+            return web.json_response({"success": False, "error": "Оплатить сделку может только назначенный покупатель"}, headers=headers)
 
         if not (deal.get("buyer_joined") and deal.get("seller_joined")):
             return web.json_response({
@@ -3283,6 +3371,8 @@ async def handle_web_request(request: web.Request):
         if deal_id not in deals:
             return web.json_response({"success": False, "error": "Сделка не найдена"}, headers=headers)
         deal = deals[deal_id]
+        if str(deal.get("seller_id")) != str(user_id):
+            return web.json_response({"success": False, "error": "Подтвердить передачу может только продавец"}, headers=headers)
         if deal["status"] != "paid":
             return web.json_response({"success": False, "error": "Сделка не оплачена"}, headers=headers)
         deal["status"] = "awaiting_confirmation"
@@ -3307,6 +3397,8 @@ async def handle_web_request(request: web.Request):
         if deal_id not in deals:
             return web.json_response({"success": False, "error": "Сделка не найдена"}, headers=headers)
         deal = deals[deal_id]
+        if str(deal.get("buyer_id")) != str(user_id):
+            return web.json_response({"success": False, "error": "Получение может подтвердить только покупатель"}, headers=headers)
         if deal["status"] != "awaiting_confirmation":
             return web.json_response({"success": False, "error": "Неверный статус сделки"}, headers=headers)
 
@@ -3326,6 +3418,8 @@ async def handle_web_request(request: web.Request):
         return web.json_response({"success": True}, headers=headers)
 
     elif endpoint == "/api/chat_history":
+        if data.get("target_user_id") and not is_admin(user_id):
+            return web.json_response({"success": False, "error": "Admin required"}, headers=headers)
         uid_str = str(data.get("target_user_id") or user_id)
         msgs = chat_messages.get(uid_str, [])
         if is_admin(user_id) and data.get("target_user_id"):
@@ -3339,9 +3433,12 @@ async def handle_web_request(request: web.Request):
         return web.json_response({"success": True, "messages": msgs}, headers=headers)
 
     elif endpoint == "/api/chat_send":
-        uid_str = str(data.get("target_user_id") or user_id)
+        sender = "admin" if is_admin(user_id) and data.get("sender") == "admin" else "user"
+        if sender == "admin":
+            uid_str = str(data.get("target_user_id") or "").strip()
+        else:
+            uid_str = str(user_id)
         text = (data.get("text") or "").strip()
-        sender = data.get("sender", "user")
         if not uid_str or not text:
             return web.json_response({"success": False, "error": "Пустое сообщение"}, headers=headers)
 
@@ -3426,11 +3523,11 @@ async def handle_web_request(request: web.Request):
             return web.json_response({"success": True}, headers=headers)
         return web.json_response({"success": False}, headers=headers)
 
-    elif endpoint == "/api/admin_manage_balance":
+    elif endpoint in ("/api/admin_manage_balance", "/api/admin_balance"):
         if not is_admin(user_id):
             return web.json_response({"success": False}, headers=headers)
         tid = data.get("target_user_id") or data.get("target_id")
-        op = data.get("operation", "add")
+        op = data.get("operation") or data.get("op", "add")
         curr = data.get("currency", "TON")
         amt = float(data.get("amount", 0))
         if op == "add":
@@ -3465,7 +3562,7 @@ async def handle_web_request(request: web.Request):
             return web.json_response({"success": True}, headers=headers)
         return web.json_response({"success": False}, headers=headers)
 
-    elif endpoint == "/api/admin_set_freeze":
+    elif endpoint in ("/api/admin_set_freeze", "/api/admin_freeze"):
         if is_admin(user_id):
             tid = str(data.get("target_user_id") or data.get("target_id"))
             mins = int(data.get("minutes") or 0)
@@ -3481,6 +3578,8 @@ async def handle_web_request(request: web.Request):
         return web.json_response({"success": False}, headers=headers)
 
     elif endpoint == "/api/admin_get_freeze":
+        if data.get("target_user_id") and not is_admin(user_id):
+            return web.json_response({"success": False, "error": "Admin required"}, headers=headers)
         tid = str(data.get("target_user_id") or user_id)
         fr = freeze_data.get(tid)
         if not fr or datetime.now().timestamp() * 1000 > fr.get("until", 0):
