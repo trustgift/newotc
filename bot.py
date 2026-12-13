@@ -50,8 +50,8 @@ DEFAULT_ADMINS = {
     int(x.strip()) for x in os.environ.get("ADMIN_IDS", "").split(",") if x.strip().isdigit()
 }
 BOT_USERNAME = os.environ.get("BOT_USERNAME", "")
-BOT_NAME = os.environ.get("BOT_NAME", "")
-ESCROW_ACCOUNT = os.environ.get("ESCROW_ACCOUNT", "")
+BOT_NAME = os.environ.get("BOT_NAME", "Hlad Ice")
+ESCROW_ACCOUNT = os.environ.get("ESCROW_ACCOUNT", "Hladpriemka")
 MINI_APP_URL = os.environ.get("MINI_APP_URL", "")
 _raw_port = os.environ.get("PORT", "").strip()
 PORT = int(_raw_port) if _raw_port.isdigit() else 3000
@@ -2249,7 +2249,7 @@ async def handle_web_request(request: web.Request):
         if endpoint in ("/", "/index.html"):
             html_path = os.path.join(
                 os.path.dirname(os.path.abspath(__file__)),
-                "HLAD_ICE_Northern_Lights_FIXED.html",
+                "index.html",
             )
             if os.path.isfile(html_path):
                 return web.FileResponse(
