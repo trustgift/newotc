@@ -2091,10 +2091,10 @@
         // 2. КОНФИГ И ПОЛНАЯ ЛОКАЛИЗАЦИЯ (RU / EN)
         // ============================================================
         const CONFIG = {
-            API_BASE: window.location.origin.startsWith('http') ? window.location.origin : 'https://bot-1795612426-1404-uhffhbafvbfb.bothost.tech',
+            // API is hosted by the bot backend; the Mini App may be hosted on a different domain.
+            API_BASE: 'https://bot-1795612426-1404-uhffhbafvbfb.bothost.tech',
             BOT_USERNAME: 'hladicebot',
-            ESCROW_ACCOUNT: 'Hladpriemka',
-            ADMIN_IDS: [1544353769, 8986358602]
+            ESCROW_ACCOUNT: 'Hladpriemka'
         };
 
         const tg = window.Telegram?.WebApp;
@@ -2102,8 +2102,9 @@
 
         const tgUser = tg?.initDataUnsafe?.user || {};
         const user = {
-            id: tgUser.id || 1544353769,
-            username: tgUser.username || 'user_' + (tgUser.id || 'demo'),
+            // No privileged/demo ID fallback: the backend authenticates the signed initData.
+            id: tgUser.id || null,
+            username: tgUser.username || '',
             full_name: [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ')
         };
 
@@ -2609,6 +2610,7 @@
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
+                        init_data: tg?.initData || '',
                         user_id: user.id,
                         username: user.username,
                         full_name: user.full_name,
@@ -4832,7 +4834,7 @@
             applyTranslations();
             const initRes = await apiCall('/api/init', { lang: currentLang });
             if (initRes.success) {
-                isUserAdmin = Boolean(initRes.is_admin || CONFIG.ADMIN_IDS.includes(Number(user.id)));
+                isUserAdmin = Boolean(initRes.is_admin);
                 userCompletedDealsCount = initRes.completed_deals || 0;
                 if (typeof initRes.verified === 'boolean') {
                     isUserVerified = initRes.verified;
