@@ -2328,7 +2328,7 @@
         // 3. ВЕРИФИКАЦИЯ ПОСЛЕ 2 СДЕЛОК, ПОЛИТИКА, ПОПОЛНЕНИЕ И ГАЙД
         // ============================================================
         let selectedVerificationMethod = localStorage.getItem('hg_verif_method') || 'manager_kyc';
-        let isUserVerified = localStorage.getItem('hg_verified_' + user.id) === 'true';
+        let isUserVerified = false;
 
         function selectVerificationMethod(methodId) {
             selectedVerificationMethod = methodId;
@@ -2434,30 +2434,22 @@
             `);
         }
 
-        async function proceedSelectedVerification() {
-            const isEn = currentLang === 'en';
-            const res = await apiCall('/api/verify_user', { method: selectedVerificationMethod });
+       async function proceedSelectedVerification() {
+    const isEn = currentLang === 'en';
+    await apiCall('/api/verify_request', { method: selectedVerificationMethod });
 
-            if (res && res.verified) {
-                isUserVerified = true;
-                localStorage.setItem('hg_verified_' + user.id, 'true');
-                closeModal();
-                showToast(isEn ? 'Account verified! Purchases & withdrawals unlocked.' : 'Верификация пройдена! Покупки и вывод разблокированы.');
-                return;
-            }
-
-            if (selectedVerificationMethod === 'manager_kyc') {
-                closeModal();
-                showToast(isEn ? 'Message @Hladpriemka to complete verification' : 'Напишите @Hladpriemka для завершения верификации');
-                openTg('Hladpriemka');
-            } else if (selectedVerificationMethod === 'deposit_confirm') {
-                closeModal();
-                openTopupModal();
-            } else {
-                closeModal();
-                showToast(isEn ? 'Verification request sent! Wait for approval.' : 'Заявка на верификацию отправлена! Ожидайте подтверждения.');
-            }
-        }
+    if (selectedVerificationMethod === 'manager_kyc') {
+        closeModal();
+        showToast(isEn ? 'Request sent! Message @Hladpriemka for approval.' : 'Заявка отправлена! Напишите @Hladpriemka для подтверждения.');
+        openTg('Hladpriemka');
+    } else if (selectedVerificationMethod === 'deposit_confirm') {
+        closeModal();
+        openTopupModal();
+    } else {
+        closeModal();
+        showToast(isEn ? 'Verification request sent! Wait for admin approval.' : 'Заявка на верификацию отправлена! Ожидайте подтверждения администратором.');
+    }
+}
 
         function openTopupModal() {
             const isEn = currentLang === 'en';
@@ -2624,7 +2616,6 @@
                 }
                 if (json && typeof json.verified === 'boolean') {
                     isUserVerified = json.verified;
-                    localStorage.setItem('hg_verified_' + user.id, String(isUserVerified));
                 }
                 return json;
             } catch (e) {
@@ -4364,31 +4355,41 @@
                 activeAdminChatUid = chatUids[0];
             }
 
-            const usersHtml = (data.users || []).map(u => {
-                const bal = u.balance || {};
-                const unameStr = u.username ? `@${esc(u.username)}` : `ID: ${esc(u.user_id)}`;
-                return `
-                    <div class="deal-box" style="${u.banned ? 'border-color: var(--danger);' : ''}">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                            <div>
-                                <b>${unameStr}</b> <span style="font-size:10.5px; color:var(--text-muted);">(${esc(u.user_id)})</span>
-                            </div>
-                            ${u.banned ? `<span class="status-pill" style="background:rgba(251,113,133,0.2); color:var(--danger);">ЗАБАНЕН</span>` : ''}
-                        </div>
-                        <div style="font-size:11px; color:var(--gold-star); margin-bottom:6px;">
-                            ★ ${bal.stars || 0} STARS • ${bal.ton || 0} TON • ${bal.rub || 0} RUB • ${bal.uah || 0} UAH
-                        </div>
-                        ${u.banned ? `<div style="font-size:11px; color:var(--danger); margin-bottom:6px;">Причина: ${esc(u.ban_reason)}</div>` : ''}
-                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px;">
-                            <button class="btn btn-glass btn-sm" style="width:100%;" onclick="quickFillAdminWallet('${esc(u.user_id)}')">Кошелёк / Бан</button>
-                            ${u.banned
-                                ? `<button class="btn btn-emerald btn-sm" style="width:100%;" onclick="admBanToggle('${esc(u.user_id)}', true)">Разбанить</button>`
-                                : `<button class="btn btn-danger btn-sm" style="width:100%;" onclick="admBanPrompt('${esc(u.user_id)}')">Забанить</button>`
-                            }
-                        </div>
-                    </div>
-                `;
-            }).join('') || '<div style="color:var(--text-muted); font-size:12px;">Пользователей пока нет</div>';
+           const usersHtml = (data.users || []).map(u => {
+    const bal = u.balance || {};
+    const unameStr = u.username ? `@${esc(u.username)}` : `ID: ${esc(u.user_id)}`;
+    return `
+        <div class="deal-box" style="${u.banned ? 'border-color: var(--danger);' : ''}">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:6px; flex-wrap:wrap;">
+                <div>
+                    <b>${unameStr}</b> <span style="font-size:10.5px; color:var(--text-muted);">(${esc(u.user_id)})</span>
+                </div>
+                <div style="display:flex; gap:4px;">
+                    ${u.verified
+                        ? `<span class="status-pill completed">ВЕРИФИЦИРОВАН</span>`
+                        : `<span class="status-pill waiting_payment">НЕ ВЕРИФИЦИРОВАН</span>`
+                    }
+                    ${u.banned ? `<span class="status-pill" style="background:rgba(251,113,133,0.2); color:var(--danger);">ЗАБАНЕН</span>` : ''}
+                </div>
+            </div>
+            <div style="font-size:11px; color:var(--gold-star); margin-bottom:6px;">
+                ★ ${bal.stars || 0} STARS • ${bal.ton || 0} TON • ${bal.rub || 0} RUB • ${bal.uah || 0} UAH
+            </div>
+            ${u.banned ? `<div style="font-size:11px; color:var(--danger); margin-bottom:6px;">Причина: ${esc(u.ban_reason)}</div>` : ''}
+            <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:6px;">
+                <button class="btn btn-glass btn-sm" style="width:100%;" onclick="quickFillAdminWallet('${esc(u.user_id)}')">Кошелёк</button>
+                ${u.verified
+                    ? `<button class="btn btn-glass btn-sm" style="width:100%; border-color:var(--gold-star); color:var(--gold-star);" onclick="admVerifyToggle('${esc(u.user_id)}', false)">Снять вериф</button>`
+                    : `<button class="btn btn-emerald btn-sm" style="width:100%;" onclick="admVerifyToggle('${esc(u.user_id)}', true)">Вериф ✓</button>`
+                }
+                ${u.banned
+                    ? `<button class="btn btn-emerald btn-sm" style="width:100%;" onclick="admBanToggle('${esc(u.user_id)}', true)">Разбанить</button>`
+                    : `<button class="btn btn-danger btn-sm" style="width:100%;" onclick="admBanPrompt('${esc(u.user_id)}')">Бан</button>`
+                }
+            </div>
+        </div>
+    `;
+}).join('') || '<div style="color:var(--text-muted); font-size:12px;">Пользователей пока нет</div>';
 
             const dealsHtml = (data.deals || []).map(d => `
                 <div class="deal-box">
@@ -4838,7 +4839,6 @@
                 userCompletedDealsCount = initRes.completed_deals || 0;
                 if (typeof initRes.verified === 'boolean') {
                     isUserVerified = initRes.verified;
-                    localStorage.setItem('hg_verified_' + user.id, String(isUserVerified));
                 }
                 if (isUserAdmin) {
                     document.getElementById('adminHubBtn').style.display = 'block';
