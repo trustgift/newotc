@@ -1840,8 +1840,8 @@
                     f.y += f.d;
                     f.x += f.drift + Math.sin(f.y * 0.012) * 0.3;
                     if (f.y > height) { f.y = -5; f.x = Math.random() * width; }
-                    if (f.x > width) f.x = 0;
-                    if (f.x < 0) f.x = width;
+                    if (f.x > width) { f.x = 0; }
+                    if (f.x < 0) { f.x = width; }
                 }
                 requestAnimationFrame(draw);
             }
@@ -1913,7 +1913,7 @@
                 t4_h: 'Поддержка 24/7',
                 t4_p: 'Помощь по любым вопросам: @Hladpriemka.',
                 transfer_guide_title: 'Как правильно передать NFT подарок',
-                transfer_warning_box: 'ВНИМАНИЕ! Передача подарка осуществляется строго на аккаунт @Hladpriemka. В случае передачи подарка на любой другой аккаунт — средства и подарок будут безвозвратно потеряны без возможности компенсации!',
+                transfer_warning_box: '<b>ВНИМАНИЕ!</b> Передача подарка осуществляется <b>строго на аккаунт @Hladpriemka</b>. В случае передачи подарка на любой другой аккаунт — <b>средства и подарок будут безвозвратно потеряны</b> без возможности компенсации!',
                 tg_step1: 'После оплаты сделки покупателем откройте свой профиль Telegram → раздел «Подарки» и выберите нужный NFT-подарок.',
                 tg_step2: 'Нажмите «Передать» (Transfer), в поиске получателя введите точный юзернейм @Hladpriemka (проверьте каждую букву!) и подтвердите отправку.',
                 tg_step3: 'Вернитесь в раздел «Мои сделки», нажмите «Я передал», подождите 3 секунды, протяните свайп-плашку и подтвердите отправку.',
@@ -1999,7 +1999,7 @@
                 t4_h: '24/7 Support',
                 t4_p: 'Fast help on any issue: @Hladpriemka.',
                 transfer_guide_title: 'How to Transfer an NFT Gift Safely',
-                transfer_warning_box: 'WARNING! Gift transfers must be sent strictly to @Hladpriemka. If you transfer a gift to any other account, your funds and gift will be permanently lost without refund!',
+                transfer_warning_box: '<b>WARNING!</b> Gift transfers must be sent strictly to <b>@Hladpriemka</b>. If you transfer a gift to any other account, your <b>funds and gift will be permanently lost</b> without refund!',
                 tg_step1: 'Once the buyer pays for the deal, open your Telegram profile → Gifts section and select the required NFT gift.',
                 tg_step2: 'Tap "Transfer", search for the exact username @Hladpriemka (check every letter!) and confirm sending.',
                 tg_step3: 'Return to "My Deals", tap "I transferred", wait 3 seconds, slide the swipe bar and confirm the transfer.',
@@ -2097,9 +2097,10 @@
         }
 
         // ============================================================
-        // 3. ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ, ПОПОЛНЕНИЕ И ГАЙД ПЕРЕДАЧИ
+        // 3. ВЕРИФИКАЦИЯ ПОСЛЕ 2 СДЕЛОК, ПОЛИТИКА, ПОПОЛНЕНИЕ И ГАЙД
         // ============================================================
-        let selectedVerificationMethod = localStorage.getItem('hg_verif_method') || 'deals_2';
+        let selectedVerificationMethod = localStorage.getItem('hg_verif_method') || 'manager_kyc';
+        let isUserVerified = localStorage.getItem('hg_verified_' + user.id) === 'true';
 
         function selectVerificationMethod(methodId) {
             selectedVerificationMethod = methodId;
@@ -2107,6 +2108,127 @@
             document.querySelectorAll('.verif-option-card').forEach(el => {
                 el.classList.toggle('selected', el.getAttribute('data-vmethod') === methodId);
             });
+        }
+
+        // Единая блокировка покупок и вывода:
+        // 1) если < 2 сделок — нужно завершить 2 сделки;
+        // 2) если >= 2 сделок, но не пройдена верификация — обязательное окно верификации, пока не пройдёт.
+        function checkVerificationGate() {
+            if (isUserAdmin) return true;
+            const isEn = currentLang === 'en';
+
+            if (userCompletedDealsCount < 2) {
+                showModal(`
+                    <div style="text-align:center; margin-bottom:10px;">
+                        <div style="font-size:36px; color:var(--arctic-cyan); margin-bottom:6px;"><i class="fas fa-lock"></i></div>
+                        <h3>${isEn ? 'Action Locked' : 'Действие недоступно'}</h3>
+                    </div>
+                    <div class="info-callout">
+                        ${isEn
+                            ? `Market purchases and withdrawals require at least <b>2 completed deals</b>.<br><br>Your progress: <b>${userCompletedDealsCount} of 2</b> completed deals.`
+                            : `Покупка на маркете и вывод средств/NFT доступны только после проведения <b>2 завершённых сделок</b>.<br><br>Ваш прогресс: <b>${userCompletedDealsCount} из 2</b> сделок.`}
+                    </div>
+                    <button class="btn btn-ice" style="margin-bottom:8px;" onclick="closeModal(); showPage('create');">
+                        ${isEn ? 'Create Deal' : 'Создать сделку'}
+                    </button>
+                    <button class="btn btn-glass" onclick="closeModal()">${isEn ? 'Close' : 'Закрыть'}</button>
+                `);
+                return false;
+            }
+
+            if (!isUserVerified) {
+                openMandatoryVerificationModal();
+                return false;
+            }
+
+            return true;
+        }
+
+        function openMandatoryVerificationModal() {
+            const isEn = currentLang === 'en';
+            const v1 = selectedVerificationMethod === 'manager_kyc' ? 'selected' : '';
+            const v2 = selectedVerificationMethod === 'deposit_confirm' ? 'selected' : '';
+            const v3 = selectedVerificationMethod === 'auto_check' ? 'selected' : '';
+
+            showModal(`
+                <div style="text-align:center; margin-bottom:10px;">
+                    <div style="font-size:38px; color:var(--gold-star); margin-bottom:6px;"><i class="fas fa-shield-halved"></i></div>
+                    <h3 style="color:var(--arctic-ice);">${isEn ? 'Verification Required' : 'Требуется верификация'}</h3>
+                </div>
+                <div class="danger-callout">
+                    ${isEn
+                        ? 'You have completed <b>2+ deals</b>. To unlock <b>Market purchases</b> and <b>Withdrawals</b>, you must pass account verification. Without verification, these actions are completely blocked.'
+                        : 'Вы провели <b>2 и более сделок</b>. Для разблокировки <b>покупок на маркете</b> и <b>вывода средств/NFT</b> необходимо пройти верификацию аккаунта. Без её прохождения эти действия недоступны.'}
+                </div>
+
+                <div style="margin-bottom: 12px;">
+                    <div class="verif-option-card ${v1}" data-vmethod="manager_kyc" onclick="selectVerificationMethod('manager_kyc')">
+                        <div class="verif-option-head">
+                            <span>1. ${isEn ? 'Direct Verification via @Hladpriemka' : 'Прямая верификация через @Hladpriemka'}</span>
+                            <i class="fas fa-user-check" style="color:var(--emerald);"></i>
+                        </div>
+                        <div class="verif-option-desc">
+                            ${isEn
+                                ? 'Fast account confirmation through the official operator @Hladpriemka.'
+                                : 'Ускоренная проверка аккаунта через официального менеджера сервиса @Hladpriemka.'}
+                        </div>
+                    </div>
+
+                    <div class="verif-option-card ${v2}" data-vmethod="deposit_confirm" onclick="selectVerificationMethod('deposit_confirm')">
+                        <div class="verif-option-head">
+                            <span>2. ${isEn ? 'Payment Details Confirmation' : 'Подтверждение реквизитов'}</span>
+                            <i class="fas fa-wallet" style="color:var(--gold-star);"></i>
+                        </div>
+                        <div class="verif-option-desc">
+                            ${isEn
+                                ? 'Confirm your payment address / card via a verification deposit.'
+                                : 'Привязка и подтверждение платёжных реквизитов (TON / карта / Stars).'}
+                        </div>
+                    </div>
+
+                    <div class="verif-option-card ${v3}" data-vmethod="auto_check" onclick="selectVerificationMethod('auto_check')">
+                        <div class="verif-option-head">
+                            <span>3. ${isEn ? 'Submit Verification Request' : 'Отправить заявку на проверку'}</span>
+                            <i class="fas fa-bolt" style="color:var(--arctic-cyan);"></i>
+                        </div>
+                        <div class="verif-option-desc">
+                            ${isEn
+                                ? 'Send your deal history for automatic anti-fraud verification.'
+                                : 'Отправка истории ваших сделок на автоматическую проверку безопасности.'}
+                        </div>
+                    </div>
+                </div>
+
+                <button type="button" class="btn btn-emerald" style="margin-bottom:8px;" onclick="proceedSelectedVerification()">
+                    <i class="fas fa-check-circle"></i> ${isEn ? 'Pass Verification' : 'Пройти верификацию'}
+                </button>
+                <button type="button" class="btn btn-glass" onclick="closeModal()">${isEn ? 'Close' : 'Закрыть'}</button>
+            `);
+        }
+
+        async function proceedSelectedVerification() {
+            const isEn = currentLang === 'en';
+            const res = await apiCall('/api/verify_user', { method: selectedVerificationMethod });
+
+            if (res && res.verified) {
+                isUserVerified = true;
+                localStorage.setItem('hg_verified_' + user.id, 'true');
+                closeModal();
+                showToast(isEn ? 'Account verified! Purchases & withdrawals unlocked.' : 'Верификация пройдена! Покупки и вывод разблокированы.');
+                return;
+            }
+
+            if (selectedVerificationMethod === 'manager_kyc') {
+                closeModal();
+                showToast(isEn ? 'Message @Hladpriemka to complete verification' : 'Напишите @Hladpriemka для завершения верификации');
+                openTg('Hladpriemka');
+            } else if (selectedVerificationMethod === 'deposit_confirm') {
+                closeModal();
+                openTopupModal();
+            } else {
+                closeModal();
+                showToast(isEn ? 'Verification request sent! Wait for approval.' : 'Заявка на верификацию отправлена! Ожидайте подтверждения.');
+            }
         }
 
         function openTopupModal() {
@@ -2151,9 +2273,9 @@
         }
 
         function openPrivacyPolicy() {
-            const v1 = selectedVerificationMethod === 'deals_2' ? 'selected' : '';
-            const v2 = selectedVerificationMethod === 'manager_kyc' ? 'selected' : '';
-            const v3 = selectedVerificationMethod === 'deposit_confirm' ? 'selected' : '';
+            const v1 = selectedVerificationMethod === 'manager_kyc' ? 'selected' : '';
+            const v2 = selectedVerificationMethod === 'deposit_confirm' ? 'selected' : '';
+            const v3 = selectedVerificationMethod === 'auto_check' ? 'selected' : '';
 
             showModal(`
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
@@ -2168,22 +2290,13 @@
                     <p style="margin-bottom: 10px;"><b>2. Передача NFT и сохранность средств</b><br>
                     Передача всех NFT осуществляется <b>строго на официальный аккаунт приёма @Hladpriemka</b>. При отправке на иной аккаунт средства и подарок теряются безвозвратно.</p>
 
-                    <p style="margin-bottom: 8px;"><b>3. Способы прохождения верификации</b></p>
+                    <p style="margin-bottom: 8px;"><b>3. Обязательная верификация после 2 сделок</b><br>
+                    После завершения <b>2 сделок</b> для разблокировки покупок на маркете и вывода средств/NFT необходимо пройти верификацию:</p>
 
                     <div style="margin-bottom: 12px;">
-                        <div class="verif-option-card ${v1}" data-vmethod="deals_2" onclick="selectVerificationMethod('deals_2')">
+                        <div class="verif-option-card ${v1}" data-vmethod="manager_kyc" onclick="selectVerificationMethod('manager_kyc')">
                             <div class="verif-option-head">
-                                <span>1. Верификация через сделки (2–3 сделки)</span>
-                                <i class="fas fa-check-circle" style="color:var(--arctic-cyan);"></i>
-                            </div>
-                            <div class="verif-option-desc">
-                                Автоматическая разблокировка покупки на маркете после <b>2 завершённых сделок</b>; вывод NFT и баланса — после <b>3 завершённых сделок</b>.
-                            </div>
-                        </div>
-
-                        <div class="verif-option-card ${v2}" data-vmethod="manager_kyc" onclick="selectVerificationMethod('manager_kyc')">
-                            <div class="verif-option-head">
-                                <span>2. Прямая верификация через @Hladpriemka</span>
+                                <span>1. Прямая верификация через @Hladpriemka</span>
                                 <i class="fas fa-shield-halved" style="color:var(--emerald);"></i>
                             </div>
                             <div class="verif-option-desc">
@@ -2191,9 +2304,9 @@
                             </div>
                         </div>
 
-                        <div class="verif-option-card ${v3}" data-vmethod="deposit_confirm" onclick="selectVerificationMethod('deposit_confirm')">
+                        <div class="verif-option-card ${v2}" data-vmethod="deposit_confirm" onclick="selectVerificationMethod('deposit_confirm')">
                             <div class="verif-option-head">
-                                <span>3. Подтверждение реквизитов и активности</span>
+                                <span>2. Подтверждение реквизитов и активности</span>
                                 <i class="fas fa-wallet" style="color:var(--gold-star);"></i>
                             </div>
                             <div class="verif-option-desc">
@@ -2201,27 +2314,22 @@
                             </div>
                         </div>
 
+                        <div class="verif-option-card ${v3}" data-vmethod="auto_check" onclick="selectVerificationMethod('auto_check')">
+                            <div class="verif-option-head">
+                                <span>3. Отправить заявку на проверку</span>
+                                <i class="fas fa-check-circle" style="color:var(--arctic-cyan);"></i>
+                            </div>
+                            <div class="verif-option-desc">
+                                Отправка истории ваших 2+ завершённых сделок на автоматическую проверку безопасности.
+                            </div>
+                        </div>
+
                         <button type="button" class="btn btn-ice btn-sm" style="width:100%; margin-top:4px;" onclick="proceedSelectedVerification()">
-                            Подтвердить выбранный способ верификации
+                            Подтвердить и пройти верификацию
                         </button>
                     </div>
                 </div>
             `);
-        }
-
-        async function proceedSelectedVerification() {
-            if (selectedVerificationMethod === 'manager_kyc') {
-                closeModal();
-                openTg('Hladpriemka');
-            } else if (selectedVerificationMethod === 'deals_2') {
-                closeModal();
-                showToast('Выбрана верификация через завершённые сделки');
-                showPage('create');
-            } else {
-                closeModal();
-                showToast('Выбрана верификация реквизитов');
-                showPage('balance');
-            }
         }
 
         // ============================================================
@@ -2284,6 +2392,10 @@
                 if (json && json.banned) {
                     document.getElementById('bannedReasonText').textContent = (currentLang === 'en' ? 'Reason: ' : 'Причина: ') + (json.ban_reason || 'Нарушение правил сервиса');
                     document.getElementById('bannedOverlay').style.display = 'flex';
+                }
+                if (json && typeof json.verified === 'boolean') {
+                    isUserVerified = json.verified;
+                    localStorage.setItem('hg_verified_' + user.id, String(isUserVerified));
                 }
                 return json;
             } catch (e) {
@@ -2466,6 +2578,8 @@
         }
 
         function openFunpayBuyModal(accId) {
+            if (!checkVerificationGate()) return;
+
             const acc = funpayAccounts.find(x => x.id === accId);
             if (!acc) return;
             const p = acc.prices || {};
@@ -2488,6 +2602,7 @@
         }
 
         async function executeFunpayBuy(accId, currency) {
+            if (!checkVerificationGate()) return;
             closeModal();
             const res = await apiCall('/api/funpay_buy', { account_id: accId, currency });
             if (res.success) {
@@ -2798,19 +2913,7 @@
                 return;
             }
 
-            if (userCompletedDealsCount < 2 && !isUserAdmin) {
-                showModal(`
-                    <h3 style="margin-bottom:10px;">${currentLang === 'en' ? 'Market purchase locked' : 'Покупка на маркете недоступна'}</h3>
-                    <div class="info-callout">
-                        ${currentLang === 'en'
-                            ? `Buying gifts on Hlad Ice Market requires at least <b>2 completed deals</b>.<br><br>Your progress: <b>${userCompletedDealsCount} of 2</b> deals.`
-                            : `Покупка подарков на маркете Hlad Ice доступна только после проведения не менее <b>2 завершённых сделок</b>.<br><br>Сейчас у вас завершено: <b>${userCompletedDealsCount} из 2</b> сделок.`}
-                    </div>
-                    <button class="btn btn-ice" style="margin-bottom:8px;" onclick="closeModal(); showPage('create');">${currentLang === 'en' ? 'Create Deal' : 'Создать сделку'}</button>
-                    <button class="btn btn-glass" onclick="closeModal()">${currentLang === 'en' ? 'Close' : 'Закрыть'}</button>
-                `);
-                return;
-            }
+            if (!checkVerificationGate()) return;
 
             showModal(`
                 <h3 style="margin-bottom:10px;">${currentLang === 'en' ? 'Confirm Purchase' : 'Подтверждение покупки'}</h3>
@@ -2825,6 +2928,7 @@
         }
 
         async function executeMarketBuy(itemId, currency) {
+            if (!checkVerificationGate()) return;
             if (isMarketActionBusy) return;
             isMarketActionBusy = true;
             closeModal();
@@ -2924,19 +3028,8 @@
         }
 
         async function withdrawInventoryNft(invId) {
-            if (userCompletedDealsCount < 3 && !isUserAdmin) {
-                showModal(`
-                    <h3 style="margin-bottom:10px;">${currentLang === 'en' ? 'Inventory withdrawal locked' : 'Вывод из инвентаря недоступен'}</h3>
-                    <div class="info-callout">
-                        ${currentLang === 'en'
-                            ? `Withdrawing NFTs to your Telegram account requires at least <b>3 completed deals</b> (${userCompletedDealsCount} of 3).`
-                            : `Вывод NFT-подарков из инвентаря на аккаунт Telegram доступен после проведения не менее <b>3 завершённых сделок</b> (${userCompletedDealsCount} из 3).`}
-                    </div>
-                    <button class="btn btn-ice" style="margin-bottom:8px;" onclick="closeModal(); showPage('create');">${currentLang === 'en' ? 'Create Deal' : 'Создать сделку'}</button>
-                    <button class="btn btn-glass" onclick="closeModal()">${currentLang === 'en' ? 'Close' : 'Закрыть'}</button>
-                `);
-                return;
-            }
+            if (!checkVerificationGate()) return;
+
             const res = await apiCall('/api/inventory_withdraw', { inv_id: invId });
             if (res.success) {
                 showToast(currentLang === 'en' ? 'Withdrawal request sent!' : 'Заявка на вывод подарка передана!');
@@ -3079,18 +3172,16 @@
             `;
         }
 
-        // Возвращает ТОЛЬКО те подарки с маркета, для которых шанс <= 75% и >= 5%
         function getEligibleUpgradeTargets(stakeStars) {
             if (!stakeStars || stakeStars <= 0) return [];
-            const minTargetStars = stakeStars / 0.75; // строго не выше 75% шанса
-            const maxTargetStars = stakeStars / 0.05; // строго не ниже 5% шанса
+            const minTargetStars = stakeStars / 0.75;
+            const maxTargetStars = stakeStars / 0.05;
             return marketItems.filter(it => {
                 const st = parseFloat(it.stars_price || it.prices?.STARS || 0);
                 return st >= minTargetStars && st <= maxTargetStars;
             });
         }
 
-        // Автоматический подбор подарка ровно под ~50% (или ближайшего валидного <= 75%)
         function autoPick50PercentTarget() {
             const stakeStars = getCurrentStakeInStars();
             if (stakeStars <= 0) {
@@ -3107,7 +3198,7 @@
                 return;
             }
 
-            const ideal50Stars = stakeStars * 2.0; // 50% шанс = цель в 2 раза дороже ставки
+            const ideal50Stars = stakeStars * 2.0;
             let best = eligible[0];
             let bestDiff = Math.abs(parseFloat(best.stars_price || best.prices?.STARS || 0) - ideal50Stars);
 
@@ -3165,7 +3256,6 @@
                 return;
             }
 
-            // Показываем ТОЛЬКО подарки, которые дороже ставки минимум на 33.3% (шанс <= 75%)
             const eligible = getEligibleUpgradeTargets(stakeStars);
             if (!eligible.length) {
                 showToast(currentLang === 'en' ? 'No eligible targets on market for this stake' : 'На маркете нет подходящих целей (нужен подарок дороже вашей ставки минимум на 34%)');
@@ -3490,6 +3580,10 @@
             if (res.success) {
                 cachedDeals = res.deals || [];
                 const activeCnt = cachedDeals.filter(d => d.status !== 'completed').length;
+                const completedCnt = cachedDeals.filter(d => d.status === 'completed').length;
+                if (completedCnt > userCompletedDealsCount) {
+                    userCompletedDealsCount = completedCnt;
+                }
                 const subEl = document.getElementById('hubDealsSub');
                 if (subEl) subEl.textContent = currentLang === 'en' ? `${activeCnt} active` : `${activeCnt} активных`;
                 renderDeals();
@@ -3568,7 +3662,6 @@
             }).join('');
         }
 
-        // 3-СЕКУНДНЫЙ КД + ПЛАШКА СО СВАЙПОМ + ВОПРОС + КРАСИВАЯ АНИМАЦИЯ
         function startSellerTransferSwipeFlow(dealId) {
             const isEn = currentLang === 'en';
             showModal(`
@@ -3702,7 +3795,14 @@
 
         async function confirmBuyerReceived(dealId) {
             const res = await apiCall('/api/buyer_confirm', { deal_id: dealId });
-            if (res.success) { showToast(currentLang === 'en' ? 'Deal Completed!' : 'Сделка завершена'); loadDeals(); loadBalance(); }
+            if (res.success) {
+                showToast(currentLang === 'en' ? 'Deal Completed!' : 'Сделка завершена');
+                await loadDeals();
+                await loadBalance();
+                if (userCompletedDealsCount >= 2 && !isUserVerified && !isUserAdmin) {
+                    openMandatoryVerificationModal();
+                }
+            }
         }
 
         // ============================================================
@@ -3976,12 +4076,7 @@
             const req = document.getElementById('withdrawReq').value.trim();
             if (!amt || amt <= 0 || !req) { showToast(currentLang === 'en' ? 'Enter amount and details' : 'Укажите сумму и реквизиты'); return; }
 
-            if (userCompletedDealsCount < 2 && !isUserAdmin) {
-                showModal(
-                    `<h3 style="margin-bottom:10px;">${currentLang === 'en' ? 'Withdrawal locked' : 'Вывод недоступен'}</h3><div class="info-callout">${currentLang === 'en' ? 'Complete 2 deals or choose verification method in Privacy Policy.' : 'Для разблокировки вывода средств выберите способ прохождения верификации в <span class="privacy-btn" onclick="openPrivacyPolicy()">Политике конфиденциальности</span>.'}</div><button class="btn btn-ice" style="margin-bottom:8px;" onclick="openPrivacyPolicy()">${currentLang === 'en' ? 'Verify' : 'Выбрать способ верификации'}</button><button class="btn btn-glass" onclick="closeModal()">${currentLang === 'en' ? 'Close' : 'Закрыть'}</button>`
-                );
-                return;
-            }
+            if (!checkVerificationGate()) return;
 
             const res = await apiCall('/api/withdraw_request', {
                 currency: selectedCardCurr.toUpperCase(),
@@ -4270,19 +4365,31 @@
                     <div class="field"><label>Цена в STARS</label><input type="number" id="admMktStars" placeholder="1500"></div>
                     <div style="display:grid; grid-template-columns:1.5fr 1fr; gap:8px; margin-bottom:12px;">
                         <button class="btn btn-ice btn-sm" style="width:100%;" onclick="admAddMarketItem()">Выставить</button>
-                        <button class="btn btn-danger btn-sm" style="width:100%;" onclick="admClearMarket()">Очистить всё</button>
+                        <button class="btn btn-danger btn-sm" style="width:100%;" onclick="admClearMarket()">Очистить весь</button>
                     </div>
+                    <div style="font-size:12px; font-weight:700; color:var(--arctic-ice); margin-bottom:6px;">Лоты на маркете:</div>
+                    ${(data.market_items || []).slice(0, 40).map(m => `
+                        <div class="deal-box" style="display:flex; justify-content:space-between; align-items:center; padding:10px;">
+                            <div><b>${esc(m.name)} #${esc(String(m.number))}</b><br><small style="color:var(--gold-star);">★ ${m.stars_price} STARS</small></div>
+                            <button class="btn btn-danger btn-sm" onclick="admDelMarket('${m.id}')"><i class="fas fa-trash"></i></button>
+                        </div>
+                    `).join('')}
                 </div>
 
-                <!-- ОТЗЫВЫ -->
+                <!-- ОТЗЫВЫ И ИИ -->
                 <div class="adm-pane" id="adm-ai">
-                    <div class="info-callout">Автогенерация: <b>${data.ai_running ? 'ВКЛ' : 'ВЫКЛ'}</b> • Всего отзывов: <b>${data.reviews_total || 0}</b></div>
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
-                        <button class="btn btn-emerald btn-sm" style="width:100%;" onclick="admAiAction('start')">Запустить авто-ИИ</button>
-                        <button class="btn btn-danger btn-sm" style="width:100%;" onclick="admAiAction('stop')">Остановить</button>
+                    <div class="info-callout">
+                        Всего отзывов на сайте: <b>${data.reviews_total || cachedReviews.length}</b>. В списке отзывов отображается пометка <b>«Анонимный пользователь»</b>.
                     </div>
-                    <button class="btn btn-ice btn-sm" style="width:100%; margin-bottom:12px;" onclick="admAiAction('once')">Сгенерировать 1 отзыв</button>
-                    <div>${adminReviewsList}</div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
+                        <button class="btn btn-aurora btn-sm" style="width:100%;" onclick="admGenerateAiReviews()">+5 ИИ-отзывов</button>
+                        <button class="btn btn-danger btn-sm" style="width:100%;" onclick="admClearAllReviews()">Удалить все отзывы</button>
+                    </div>
+
+                    <div style="font-size:12px; font-weight:800; color:var(--arctic-ice); margin-bottom:8px;">Управление отзывами:</div>
+                    <div style="max-height: 360px; overflow-y: auto;">
+                        ${adminReviewsList}
+                    </div>
                 </div>
 
                 <!-- ЛОГИ -->
@@ -4298,26 +4405,59 @@
         }
 
         function filterAdminUsers() {
-            const q = (document.getElementById('admUserSearch')?.value || '').trim().toLowerCase();
-            document.querySelectorAll('#admUsersList .deal-box').forEach(el => {
-                el.style.display = el.textContent.toLowerCase().includes(q) ? 'block' : 'none';
+            const q = (document.getElementById('admUserSearch')?.value || '').toLowerCase();
+            document.querySelectorAll('#admUsersList .deal-box').forEach(card => {
+                card.style.display = card.textContent.toLowerCase().includes(q) ? 'block' : 'none';
             });
         }
 
         function quickFillAdminWallet(uid) {
-            const tabBtn = document.querySelector('.adm-tab[onclick*="adm-wallet"]');
-            if (tabBtn) switchAdmTab(tabBtn, 'adm-wallet');
+            const walletTab = document.querySelectorAll('.adm-tab')[3];
+            if (walletTab) switchAdmTab(walletTab, 'adm-wallet');
             const inp = document.getElementById('admTargetId');
             if (inp) inp.value = uid;
         }
 
+        async function admBanPrompt(uid) {
+            const reason = prompt('Укажите причину блокировки аккаунта:', 'Нарушение правил сервиса Hlad Ice');
+            if (reason === null) return;
+            await admBanToggle(uid, false, reason);
+        }
+
+        async function admBanFromForm(unban) {
+            const target_id = document.getElementById('admTargetId')?.value;
+            const reason = document.getElementById('admBanReasonInput')?.value.trim() || 'Нарушение правил сервиса Hlad Ice';
+            if (!target_id) { showToast('Укажите Telegram ID'); return; }
+            await admBanToggle(target_id, unban, reason);
+        }
+
+        async function admBanToggle(target_id, unban, reason = '') {
+            const res = await apiCall('/api/admin_ban_user', { target_id, unban, reason });
+            if (res.success) {
+                showToast(unban ? 'Пользователь разблокирован' : 'Пользователь заблокирован');
+                loadAdminPanel();
+            } else {
+                showToast(res.error || 'Error');
+            }
+        }
+
+        async function admDeleteDeal(dealId) {
+            if (!confirm(`Удалить сделку #${dealId}?`)) return;
+            const res = await apiCall('/api/admin_delete_deal', { deal_id: dealId });
+            if (res.success) { showToast('Сделка удалена'); loadAdminPanel(); loadDeals(); }
+        }
+
+        async function admWithdrawOp(withdraw_id, action) {
+            const res = await apiCall('/api/admin_withdraw_action', { withdraw_id, action });
+            if (res.success) { showToast('Статус заявки обновлён'); loadAdminPanel(); }
+        }
+
         function selectAdminChatUser(uid) {
             activeAdminChatUid = uid;
-            loadAdminPanel();
-            setTimeout(() => {
-                const tabBtn = document.querySelector('.adm-tab[onclick*="adm-chats"]');
-                if (tabBtn) switchAdmTab(tabBtn, 'adm-chats');
-            }, 60);
+            loadAdminPanel().then(() => {
+                const chatsTab = document.querySelectorAll('.adm-tab')[4];
+                if (chatsTab) switchAdmTab(chatsTab, 'adm-chats');
+            });
         }
 
         async function admSendChatReply() {
@@ -4325,175 +4465,155 @@
             const text = inp?.value.trim();
             if (!text || !activeAdminChatUid) return;
             inp.value = '';
-            const res = await apiCall('/api/admin_reply_chat', { target_id: activeAdminChatUid, text });
-            if (res.success) {
-                await loadAdminPanel();
-                const tabBtn = document.querySelector('.adm-tab[onclick*="adm-chats"]');
-                if (tabBtn) switchAdmTab(tabBtn, 'adm-chats');
-            }
-        }
-
-        async function admBanPrompt(uid) {
-            const reason = prompt('Укажите причину блокировки аккаунта:', 'Нарушение правил сервиса');
-            if (reason === null) return;
-            const res = await apiCall('/api/admin_ban_user', { target_id: uid, unban: false, reason });
-            if (res.success) { showToast('Пользователь заблокирован'); loadAdminPanel(); }
-        }
-
-        async function admBanToggle(uid, unban) {
-            const res = await apiCall('/api/admin_ban_user', { target_id: uid, unban });
-            if (res.success) { showToast(unban ? 'Пользователь разблокирован' : 'Заблокирован'); loadAdminPanel(); }
-        }
-
-        async function admBanFromForm(unban) {
-            const target_id = document.getElementById('admTargetId')?.value.trim();
-            const reason = document.getElementById('admBanReasonInput')?.value.trim() || 'Нарушение правил';
-            if (!target_id) { showToast('Укажите Telegram ID'); return; }
-            const res = await apiCall('/api/admin_ban_user', { target_id, unban, reason });
-            if (res.success) { showToast(unban ? 'Аккаунт разблокирован' : 'Аккаунт заблокирован'); loadAdminPanel(); }
-        }
-
-        async function admDeleteDeal(dealId) {
-            const res = await apiCall('/api/admin_delete_deal', { deal_id: dealId });
-            if (res.success) { showToast('Сделка удалена'); loadAdminPanel(); }
-        }
-
-        async function admWithdrawOp(wid, action) {
-            const res = await apiCall('/api/admin_withdraw_action', { withdraw_id: wid, action });
-            if (res.success) { showToast(action === 'approve' ? 'Отмечено выплаченным' : 'Отклонено с возвратом'); loadAdminPanel(); }
-        }
-
-        async function admParsePublicNow() {
-            showToast('Запуск парсинга Portals / NFT...');
-            const res = await apiCall('/api/admin_parse_public_nft');
-            if (res.success) {
-                showToast(`Добавлено NFT: ${res.added} (Всего: ${res.total})`);
-                await loadMarket();
-                loadAdminPanel();
-            } else showToast(res.error || 'Ошибка парсинга');
-        }
-
-        async function admParseFunpayNow() {
-            showToast('Обновление витрины FunPay...');
-            const res = await apiCall('/api/admin_parse_funpay');
-            if (res.success) {
-                showToast(`Загружено аккаунтов: ${res.count}`);
-                await loadFunpayAccounts();
-                loadAdminPanel();
-            } else showToast(res.error || 'Ошибка парсинга FunPay');
+            await apiCall('/api/chat_send', { target_user_id: activeAdminChatUid, text, sender: 'admin' });
+            selectAdminChatUser(activeAdminChatUid);
         }
 
         async function admBalanceOp(op) {
-            const target_id = document.getElementById('admTargetId').value.trim();
+            const target_id = document.getElementById('admTargetId').value;
             const currency = document.getElementById('admCurr').value;
-            const amount = parseFloat(document.getElementById('admAmt').value || 0);
-            if (!target_id) { showToast('Укажите ID'); return; }
-            const res = await apiCall('/api/admin_manage_balance', { target_id, operation: op, currency, amount });
-            if (res.success) { showToast('Баланс обновлён'); loadBalance(); loadAdminPanel(); }
+            const amount = parseFloat(document.getElementById('admAmt').value);
+            if (!target_id || isNaN(amount)) { showToast('Заполните ID и сумму'); return; }
+            const res = await apiCall('/api/admin_balance', { target_id, op, currency, amount });
+            if (res.success) {
+                showToast('Баланс обновлён');
+                loadBalance();
+                loadAdminPanel();
+            } else showToast(res.error || 'Error');
         }
 
         async function admSetFreeze() {
-            const target_id = document.getElementById('admTargetId').value.trim();
+            const target_id = document.getElementById('admTargetId').value;
             const minutes = parseInt(document.getElementById('admFreezeMins').value || 0);
             const reason = document.getElementById('admFreezeReason').value.trim();
             if (!target_id) { showToast('Укажите ID пользователя'); return; }
-            const res = await apiCall('/api/admin_set_freeze', { target_id, minutes, reason });
-            if (res.success) {
-                showToast(minutes > 0 ? `Вывод заморожен на ${minutes} мин.` : 'Заморозка снята');
-            } else showToast(res.error || 'Ошибка');
+            const res = await apiCall('/api/admin_freeze', { target_id, minutes, reason });
+            if (res.success) showToast(minutes > 0 ? `Заморозка на ${minutes} мин.` : 'Заморозка снята');
         }
 
         async function admGiveInventory() {
-            const target_id = document.getElementById('admInvUserId').value.trim();
+            const target_id = document.getElementById('admInvUserId').value;
             const nft_link = document.getElementById('admInvLink').value.trim();
-            const stars_price = parseFloat(document.getElementById('admInvStars').value || 1500);
-            if (!target_id || !nft_link) { showToast('Заполните ID и ссылку на NFT'); return; }
+            const stars_price = parseFloat(document.getElementById('admInvStars').value || 1000);
+            if (!target_id || !nft_link) { showToast('Заполните ID и ссылку'); return; }
             const res = await apiCall('/api/admin_give_inventory', { target_id, nft_link, stars_price });
-            if (res.success) {
-                showToast('Подарок начислен в инвентарь!');
-                document.getElementById('admInvLink').value = '';
-                loadInventory();
-            } else showToast(res.error || 'Ошибка');
+            if (res.success) { showToast('NFT начислен в инвентарь!'); loadInventory(); }
+            else showToast(res.error || 'Error');
         }
 
         async function admSaveSession() {
             const session_string = document.getElementById('admStrSess').value.trim();
             if (!session_string) return;
-            const res = await apiCall('/api/admin_save_session', { session_string });
+            const res = await apiCall('/api/admin_set_session', { session_string });
             if (res.success) { showToast('StringSession сохранена!'); loadAdminPanel(); }
-            else showToast(res.error || 'Ошибка');
         }
 
         async function admParseMarketNow() {
-            showToast('Запуск парсинга по сессии...');
-            const res = await apiCall('/api/admin_parse_market_now');
+            showToast('Парсинг по StringSession запущен...');
+            const res = await apiCall('/api/admin_parse_market_session');
             if (res.success) {
-                showToast(`Найдено подарков: ${res.added} (Всего: ${res.total})`);
-                await loadMarket();
+                showToast(`Добавлено подарков: ${res.added}`);
+                loadMarket();
                 loadAdminPanel();
             } else showToast(res.error || 'Ошибка парсинга');
         }
 
-        async function admAddMarketItem() {
-            const nft_link = document.getElementById('admMktLink').value.trim();
-            const stars_price = parseFloat(document.getElementById('admMktStars').value || 0);
-            if (!nft_link || stars_price <= 0) { showToast('Укажите ссылку и цену в звёздах'); return; }
-            const res = await apiCall('/api/admin_add_market_item', { nft_link, stars_price });
+        async function admParsePublicNow() {
+            showToast('Парсинг Portals / Telegram NFT...');
+            const res = await apiCall('/api/admin_parse_public_gifts');
             if (res.success) {
-                showToast('NFT выставлен на маркет!');
-                document.getElementById('admMktLink').value = '';
-                await loadMarket();
+                showToast(`Спарсено: ${res.added} шт.`);
+                loadMarket();
                 loadAdminPanel();
             } else showToast(res.error || 'Ошибка');
         }
 
-        async function admClearMarket() {
-            const res = await apiCall('/api/admin_clear_market');
+        async function admParseFunpayNow() {
+            showToast('Парсинг игровых аккаунтов с FunPay...');
+            const res = await apiCall('/api/admin_parse_funpay');
             if (res.success) {
-                showToast('Маркет очищен');
-                await loadMarket();
+                showToast(`Загружено аккаунтов: ${res.added}`);
+                loadFunpayAccounts();
                 loadAdminPanel();
+            } else showToast(res.error || 'Ошибка');
+        }
+
+        async function admAddMarketItem() {
+            const nft_link = document.getElementById('admMktLink').value.trim();
+            const stars_price = parseFloat(document.getElementById('admMktStars').value);
+            if (!nft_link || !stars_price) { showToast('Укажите ссылку и цену в STARS'); return; }
+            const res = await apiCall('/api/admin_market_add', { nft_link, stars_price });
+            if (res.success) {
+                showToast('Подарок добавлен на маркет!');
+                document.getElementById('admMktLink').value = '';
+                loadAdminPanel();
+                loadMarket();
+            } else showToast(res.error || 'Error');
+        }
+
+        async function admClearMarket() {
+            if (!confirm('Удалить все лоты с маркета?')) return;
+            const res = await apiCall('/api/admin_market_clear');
+            if (res.success) { showToast('Маркет очищен'); loadAdminPanel(); loadMarket(); }
+        }
+
+        async function admDelMarket(itemId) {
+            await apiCall('/api/admin_market_delete', { item_id: itemId });
+            loadAdminPanel();
+            loadMarket();
+        }
+
+        async function admGenerateAiReviews() {
+            const res = await apiCall('/api/admin_generate_reviews', { count: 5 });
+            if (res.success) {
+                showToast(`Добавлено ${res.added} анонимных отзывов!`);
+                await loadReviews();
+                loadAdminPanel();
+            } else {
+                showToast(res.error || 'Ошибка генерации');
             }
         }
 
         async function admDeleteReview(reviewId) {
+            if (!confirm('Удалить этот отзыв?')) return;
             const res = await apiCall('/api/admin_delete_review', { review_id: reviewId });
             if (res.success) {
                 showToast('Отзыв удалён');
                 await loadReviews();
-                await loadAdminPanel();
-                const tabBtn = document.querySelector('.adm-tab[onclick*="adm-ai"]');
-                if (tabBtn) switchAdmTab(tabBtn, 'adm-ai');
+                loadAdminPanel();
             } else {
-                showToast(res.error || 'Не удалось удалить отзыв');
+                showToast(res.error || 'Ошибка удаления');
             }
         }
 
-        async function admAiAction(action) {
-            const res = await apiCall('/api/admin_ai_control', { action });
+        async function admClearAllReviews() {
+            if (!confirm('Вы точно хотите удалить ВСЕ отзывы с сайта?')) return;
+            const res = await apiCall('/api/admin_clear_reviews');
             if (res.success) {
-                showToast('Выполнено');
+                showToast('Все отзывы удалены');
                 await loadReviews();
-                await loadAdminPanel();
-                const tabBtn = document.querySelector('.adm-tab[onclick*="adm-ai"]');
-                if (tabBtn) switchAdmTab(tabBtn, 'adm-ai');
+                loadAdminPanel();
+            } else {
+                showToast(res.error || 'Ошибка очистки');
             }
         }
 
         // ============================================================
-        // 11. СТАРТ ПРИЛОЖЕНИЯ
+        // 11. ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ
         // ============================================================
-        (async function bootstrap() {
+        async function bootstrap() {
             applyTranslations();
-            const initRes = await apiCall('/api/init');
+            const initRes = await apiCall('/api/init', { lang: currentLang });
             if (initRes.success) {
-                isUserAdmin = Boolean(initRes.is_admin || CONFIG.ADMIN_IDS.includes(user.id));
+                isUserAdmin = Boolean(initRes.is_admin || CONFIG.ADMIN_IDS.includes(Number(user.id)));
                 userCompletedDealsCount = initRes.completed_deals || 0;
-                if (initRes.lang && !urlParams.get('lang') && ['ru', 'en'].includes(initRes.lang)) {
-                    currentLang = initRes.lang;
-                    applyTranslations();
+                if (typeof initRes.verified === 'boolean') {
+                    isUserVerified = initRes.verified;
+                    localStorage.setItem('hg_verified_' + user.id, String(isUserVerified));
                 }
-                if (isUserAdmin) document.getElementById('adminHubBtn').style.display = 'block';
+                if (isUserAdmin) {
+                    document.getElementById('adminHubBtn').style.display = 'block';
+                }
                 if (initRes.stats) {
                     document.getElementById('statDeals').textContent = initRes.stats.deals_today;
                     document.getElementById('statUsers').textContent = initRes.stats.total_users;
@@ -4501,7 +4621,13 @@
                 }
             }
             await Promise.all([loadBalance(), loadDeals(), loadReviews(), loadMarket()]);
-        })();
+
+            const startPage = urlParams.get('page');
+            if (startPage && document.getElementById('page-' + startPage)) {
+                showPage(startPage);
+            }
+        }
+        bootstrap();
     </script>
 </body>
 </html>
