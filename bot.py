@@ -210,6 +210,8 @@ def track_user(user_id: int | str | None, username: str = "", full_name: str = "
     if full_name:
         meta["full_name"] = full_name.strip()
     meta.setdefault("created_at", now_iso)
+    meta.setdefault("verified", False)
+    meta.setdefault("verify_requested", False)
     meta["last_seen"] = now_iso
     users_meta[uid] = meta
     save_json(FILES["users_meta"], users_meta)
@@ -240,7 +242,6 @@ def verify_telegram_webapp_init_data(init_data: str) -> dict | None:
         return user_data
     except (ValueError, TypeError, json.JSONDecodeError):
         return None
-
 
 def resolve_user_id(data: dict) -> int | str | None:
     for key in ("user_id", "id", "tg_id"):
@@ -1068,6 +1069,23 @@ def has_two_completed_deals(user_id: int | str | None, username: str = "") -> bo
         return True
     return count_user_completed_deals(user_id, username) >= 2
 
+def is_user_verified(user_id: int | str | None) -> bool:
+    if not user_id:
+        return False
+    if is_admin(user_id):
+        return True
+    meta = users_meta.get(str(user_id), {})
+    return bool(meta.get("verified", False))
+
+def can_user_transact(user_id: int | str | None, username: str = "") -> tuple[bool, str]:
+    if is_admin(user_id):
+        return True, ""
+    if count_user_completed_deals(user_id, username) < 2:
+        return False, "Покупки и вывод доступны после 2 завершённых сделок."
+    if not is_user_verified(user_id):
+        return False, f"Требуется верификация аккаунта. Напишите @{ESCROW_ACCOUNT} и дождитесь подтверждения."
+    return True, ""
+
 def get_all_active_gift_keys() -> set[str]:
     keys = set()
     for it in market_data.get("items", []):
@@ -1121,7 +1139,8 @@ def get_user_verification_status(user_id: int | str, username: str = "") -> dict
         "required_deals": 2,
         "stars": bal.get("stars", 0),
         "rub": bal.get("rub", 0),
-        "verified": bool(deals_pass),
+        "verified": is_user_verified(user_id),
+        "verify_requested": bool(users_meta.get(uid_str, {}).get("verify_requested", False)),
         "escrow_account": ESCROW_ACCOUNT,
         "user_id": uid_str,
     }
@@ -2099,7 +2118,8 @@ async def admin_users(callback: types.CallbackQuery):
         return
     text = f"<b>Пользователи ({len(balance)})</b>\n\n"
     for uid, b in list(balance.items())[-20:]:
-        text += f"<code>{uid}</code>: TON {b.get('ton', 0)} | STARS {b.get('stars', 0)} | RUB {b.get('rub', 0)} | UAH {b.get('uah', 0)}\n"
+        ver_mark = "✅" if is_user_verified(uid) else "❌"
+        text += f"<code>{uid}</code> {ver_mark}: TON {b.get('ton', 0)} | STARS {b.get('stars', 0)} | RUB {b.get('rub', 0)} | UAH {b.get('uah', 0)}\n"
     await callback.message.edit_text(text[:4000], reply_markup=admin_panel_keyboard())
     await callback.answer()
 
@@ -2243,9 +2263,6 @@ async def handle_web_request(request: web.Request):
     endpoint = request.path
 
     if request.method == "GET" and not endpoint.startswith("/api/"):
-        # Serve the Mini App itself from the site root when the HTML file is
-        # deployed beside this bot script. Keep a JSON health response as a
-        # fallback for health-check paths and missing frontend deployments.
         if endpoint in ("/", "/index.html"):
             html_path = os.path.join(
                 os.path.dirname(os.path.abspath(__file__)),
@@ -2266,7 +2283,6 @@ async def handle_web_request(request: web.Request):
     except Exception:
         data = {}
 
-    # Never trust user_id/username from request JSON. Telegram signs initData with the bot token.
     tg_user = verify_telegram_webapp_init_data(data.get("init_data") or data.get("initData") or "")
     if not tg_user:
         return web.json_response({"success": False, "error": "Telegram authorization failed"}, headers=headers, status=401)
@@ -2292,7 +2308,7 @@ async def handle_web_request(request: web.Request):
             "success": True,
             "is_admin": is_admin(user_id),
             "completed_deals": completed_cnt,
-            "verified": has_two_completed_deals(user_id, username),
+            "verified": is_user_verified(user_id),
             "lang": get_user_language(user_id) or "ru",
             "stats": {
                 "deals_today": stats.get("deals_today", 1287),
@@ -2323,7 +2339,7 @@ async def handle_web_request(request: web.Request):
             "success": True,
             "balance": get_balance(user_id),
             "completed_deals": completed_cnt,
-            "verified": has_two_completed_deals(user_id, username),
+            "verified": is_user_verified(user_id),
             "rates": rates_data,
         }, headers=headers)
 
@@ -2347,6 +2363,10 @@ async def handle_web_request(request: web.Request):
         fr = freeze_data.get(str(user_id))
         if fr and datetime.now().timestamp() * 1000 < fr.get("until", 0):
             return web.json_response({"success": False, "error": f"Вывод заморожен: {fr.get('reason', '')}"}, headers=headers)
+
+        allowed, err_msg = can_user_transact(user_id, username)
+        if not allowed:
+            return web.json_response({"success": False, "verification_required": True, "error": err_msg}, headers=headers)
 
         curr = (data.get("currency") or "TON").upper()
         try:
@@ -2410,12 +2430,9 @@ async def handle_web_request(request: web.Request):
     elif endpoint == "/api/funpay_buy":
         if not user_id:
             return web.json_response({"success": False, "error": "Требуется авторизация"}, headers=headers)
-        if not has_two_completed_deals(user_id, username):
-            return web.json_response({
-                "success": False,
-                "verification_required": True,
-                "error": "Покупки открываются после 2 завершённых сделок. Пройдите верификацию в профиле.",
-            }, headers=headers)
+        allowed, err_msg = can_user_transact(user_id, username)
+        if not allowed:
+            return web.json_response({"success": False, "verification_required": True, "error": err_msg}, headers=headers)
         acc_id = data.get("account_id")
         currency = (data.get("currency") or "RUB").upper()
         all_accs = funpay_data.get("items", [])
@@ -2468,7 +2485,7 @@ async def handle_web_request(request: web.Request):
         return web.json_response({"success": True, "deal_id": deal_id}, headers=headers)
 
     # ------------------------------------------------------------
-    # МАРКЕТ NFT (ПОКУПКИ ОТ 2 ЗАВЕРШЁННЫХ СДЕЛОК)
+    # МАРКЕТ NFT (ПОКУПКИ ПОСЛЕ 2 СДЕЛОК И ВЕРИФИКАЦИИ)
     # ------------------------------------------------------------
     elif endpoint == "/api/market":
         selected_collections = data.get("collections") or []
@@ -2538,12 +2555,9 @@ async def handle_web_request(request: web.Request):
         if not user_id:
             return web.json_response({"success": False, "error": "Требуется авторизация"}, headers=headers)
 
-        if not has_two_completed_deals(user_id, username):
-            return web.json_response({
-                "success": False,
-                "verification_required": True,
-                "error": "Покупки на маркете открываются после 2 завершённых сделок. Пройдите верификацию.",
-            }, headers=headers)
+        allowed, err_msg = can_user_transact(user_id, username)
+        if not allowed:
+            return web.json_response({"success": False, "verification_required": True, "error": err_msg}, headers=headers)
 
         item_id = data.get("item_id")
         currency = (data.get("currency") or "STARS").upper()
@@ -2654,8 +2668,51 @@ async def handle_web_request(request: web.Request):
         return web.json_response({"success": True, "item": inv_entry}, headers=headers)
 
     # ------------------------------------------------------------
-    # ВЕРИФИКАЦИЯ (ПОСЛЕ 2 СДЕЛОК) И ИНВЕНТАРЬ
+    # ВЕРИФИКАЦИЯ (ПОСЛЕ 2 СДЕЛОК И ПОДТВЕРЖДЕНИЯ АДМИНОМ) И ИНВЕНТАРЬ
     # ------------------------------------------------------------
+    elif endpoint == "/api/verify_request":
+        if not user_id:
+            return web.json_response({"success": False, "error": "user_id required"}, headers=headers)
+        uid_str = str(user_id)
+        method = (data.get("method") or "manager_kyc").strip()
+        meta = users_meta.setdefault(uid_str, {})
+        meta["verify_requested"] = True
+        meta["verify_method"] = method
+        save_json(FILES["users_meta"], users_meta)
+
+        add_system_log("VERIFY_REQ", f"Запрос верификации от @{username or uid_str} ({method})", user_id)
+        await notify_admins(
+            f"<b>Новая заявка на верификацию</b>\n\n"
+            f"Пользователь: @{username or uid_str} (ID: <code>{uid_str}</code>)\n"
+            f"Способ: <b>{method}</b>\n"
+            f"Подтвердите в админ-панели Mini App."
+        )
+        return web.json_response({"success": True, "verified": is_user_verified(user_id)}, headers=headers)
+
+    elif endpoint == "/api/admin_verify_user":
+        if not is_admin(user_id):
+            return web.json_response({"success": False, "error": "Admin required"}, headers=headers)
+        tid = str(data.get("target_user_id") or data.get("target_id") or "").strip()
+        if not tid:
+            return web.json_response({"success": False, "error": "Укажите ID пользователя"}, headers=headers)
+        verified_flag = bool(data.get("verified", True))
+        meta = users_meta.setdefault(tid, {})
+        meta["verified"] = verified_flag
+        meta["verify_requested"] = False
+        save_json(FILES["users_meta"], users_meta)
+
+        action_txt = "подтверждена" if verified_flag else "снята"
+        add_system_log("ADMIN_VERIFY", f"Верификация {action_txt} для ID {tid}", user_id)
+        try:
+            await bot.send_message(
+                int(tid),
+                f"<b>Верификация аккаунта {action_txt}!</b>\n"
+                + ("Теперь вам доступны покупки на маркете и вывод средств." if verified_flag else "Доступ к выводу и покупкам ограничен."),
+            )
+        except Exception:
+            pass
+        return web.json_response({"success": True, "verified": verified_flag}, headers=headers)
+
     elif endpoint == "/api/verify_user":
         if not user_id:
             return web.json_response({"success": False, "verified": False, "error": "user_id required"}, headers=headers)
@@ -2664,7 +2721,7 @@ async def handle_web_request(request: web.Request):
             "success": bool(verification.get("verified")),
             "verified": bool(verification.get("verified")),
             "verification": verification,
-            "error": "Верификация доступна после выполнения условий сервиса" if not verification.get("verified") else "",
+            "error": "Ожидайте подтверждения верификации администратором" if not verification.get("verified") else "",
         }, headers=headers)
 
     elif endpoint == "/api/verification_status":
@@ -2697,12 +2754,9 @@ async def handle_web_request(request: web.Request):
     elif endpoint == "/api/inventory_withdraw":
         if not user_id:
             return web.json_response({"success": False}, headers=headers)
-        if not has_two_completed_deals(user_id, username):
-            return web.json_response({
-                "success": False,
-                "verification_required": True,
-                "error": "Вывод подарка доступен после 2 завершённых сделок и прохождения верификации.",
-            }, headers=headers)
+        allowed, err_msg = can_user_transact(user_id, username)
+        if not allowed:
+            return web.json_response({"success": False, "verification_required": True, "error": err_msg}, headers=headers)
         inv_id = data.get("inv_id")
         inv_list = get_user_inventory(user_id)
         idx = next((i for i, x in enumerate(inv_list) if x.get("inv_id") == inv_id), None)
@@ -3139,7 +3193,6 @@ async def handle_web_request(request: web.Request):
             entry = await generate_ai_review_entry()
             if not entry:
                 break
-            # generate_ai_review_entry() already persists the generated item.
             added += 1
         if not added:
             return web.json_response({"success": False, "error": "Не удалось сгенерировать отзывы: проверьте AI_API_KEY и доступность AI API"}, headers=headers)
@@ -3503,6 +3556,8 @@ async def handle_web_request(request: web.Request):
                 "full_name": meta.get("full_name", ""),
                 "last_seen": meta.get("last_seen", ""),
                 "balance": get_balance(uid_k),
+                "verified": bool(meta.get("verified", False)),
+                "verify_requested": bool(meta.get("verify_requested", False)),
                 "banned": bool((bans_data.get(uid_k) or {}).get("banned")),
                 "ban_reason": (bans_data.get(uid_k) or {}).get("reason", ""),
                 "frozen": is_fr,
@@ -3538,7 +3593,7 @@ async def handle_web_request(request: web.Request):
 
     elif endpoint in ("/api/admin_manage_balance", "/api/admin_balance"):
         if not is_admin(user_id):
-            return web.json_response({"success": False}, headers=headers)
+            return web.json_response({"success": False, "error": "Admin required"}, headers=headers)
         tid = data.get("target_user_id") or data.get("target_id")
         op = data.get("operation") or data.get("op", "add")
         curr = data.get("currency", "TON")
