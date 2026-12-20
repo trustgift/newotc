@@ -2235,6 +2235,17 @@ async def cmd_work(message: types.Message):
         "<b>Тестовый баланс начислен:</b>\n10,000,000 TON / STARS / RUB / UAH",
         reply_markup=back_to_main_keyboard(message.from_user.id),
     )
+from aiogram.types import ErrorEvent as _HladErrorEvent
+
+@dp.errors()
+async def _hlad_errors_handler(event: _HladErrorEvent):
+    try:
+        exc = event.exception
+        # Игнорируем блокировку бота / удалённые чаты / прочие телеграм-ошибки
+        print(f"[HandlerError] {type(exc).__name__}: {exc}")
+    except Exception:
+        pass
+    return True
 
 @dp.message(Command("start"))
 async def cmd_start(message: types.Message):
