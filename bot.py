@@ -2836,7 +2836,7 @@ async def handle_web_request(request: web.Request):
                 "error": f"Нужно минимум 2 завершённых сделок. У вас: {completed_cnt}",
                 "deals_count": completed_cnt, "min_deals": 2,
             }, headers=headers)
-               participants = giveaway_data.setdefault("participants", [])
+        participants = giveaway_data.setdefault("participants", [])
         if any(str(p.get("user_id")) == str(user_id) for p in participants):
             return web.json_response({"success": True, "ok": True, "already_joined": True,
                                       "participants": len(participants) + int(giveaway_data.get("fake_count", 0))}, headers=headers)
@@ -2906,18 +2906,6 @@ async def handle_web_request(request: web.Request):
             "real_participants": real_cnt,
             "total_display": new_count + real_cnt,
         }, headers=headers)
-    elif endpoint == "/api/staff_apply":
-            elif endpoint == "/api/admin_giveaway_set":
-        if not is_admin(user_id):
-            return web.json_response({"success": False, "error": "Admin required"}, headers=headers)
-        try:
-            new_count = int(data.get("fake_count") or 0)
-        except (TypeError, ValueError):
-            return web.json_response({"success": False, "error": "Некорректное число"}, headers=headers)
-        if new_count < 0:
-            return web.json_response({"success": False, "error": "Число не может быть отрицательным"}, headers=headers)
-        giveaway_data["fake_count"] = new_count
-        save_json(FILES["giveaway"], giveaway_data)
         add_system_log("GIVEAWAY_FAKE", f"Фейковый счётчик участников = {new_count}", user_id)
         real_cnt = len(giveaway_data.get("participants", []))
         return web.json_response({
