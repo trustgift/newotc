@@ -4497,6 +4497,7 @@
                     <button class="adm-tab" onclick="switchAdmTab(this, 'adm-market')">Маркет (${data.market_total || 0})</button>
                     <button class="adm-tab" onclick="switchAdmTab(this, 'adm-ai')">Отзывы и ИИ</button>
                     <button class="adm-tab" onclick="switchAdmTab(this, 'adm-logs')">Логи</button>
+                    <button class="adm-tab" onclick="switchAdmTab(this, 'adm-giveaway')">Розыгрыш</button>
                 </div>
 
                 <!-- ПОЛЬЗОВАТЕЛИ -->
@@ -4621,8 +4622,24 @@
                     <div style="max-height: 360px; overflow-y: auto;">
                         ${adminReviewsList}
                     </div>
+                </div>                
+                
+                <!-- РОЗЫГРЫШ -->
+                <div class="adm-pane" id="adm-giveaway">
+                    <div class="info-callout">
+                        Управление счётчиком участников розыгрыша.<br>
+                        Реальных участников: <b>${data.giveaway_real || 0}</b><br>
+                        Текущий фейк-счётчик: <b>${data.giveaway_fake || 0}</b><br>
+                        Итого видят пользователи: <b>${(data.giveaway_real || 0) + (data.giveaway_fake || 0)}</b>
+                    </div>
+                    <div class="field">
+                        <label>Фейковый счётчик (прибавляется к реальным)</label>
+                        <input type="number" id="admGiveawayFake" value="${data.giveaway_fake || 0}" min="0" step="1">
+                    </div>
+                    <button class="btn btn-ice btn-sm" style="width:100%;" onclick="admSetGiveawayFake()">Сохранить счётчик</button>
                 </div>
 
+                
                 <!-- ЛОГИ -->
                 <div class="adm-pane" id="adm-logs">${logsHtml}</div>
             `;
@@ -4836,6 +4853,17 @@
                 loadAdminPanel();
             } else {
                 showToast(res.error || 'Error');
+            }
+        }       
+        async function admSetGiveawayFake() {
+            const val = parseInt(document.getElementById('admGiveawayFake').value || 0);
+            if (isNaN(val) || val < 0) { showToast('Введите число >= 0'); return; }
+            const res = await apiCall('/api/admin_giveaway_set', { fake_count: val });
+            if (res.success) {
+                showToast('Счётчик сохранён: ' + res.total_display + ' (реальных: ' + res.real_participants + ')');
+                loadAdminPanel();
+            } else {
+                showToast((res && res.error) || 'Ошибка');
             }
         }
 
