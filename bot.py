@@ -2836,10 +2836,10 @@ async def handle_web_request(request: web.Request):
                 "error": f"Нужно минимум 2 завершённых сделок. У вас: {completed_cnt}",
                 "deals_count": completed_cnt, "min_deals": 2,
             }, headers=headers)
-        participants = giveaway_data.setdefault("participants", [])
+               participants = giveaway_data.setdefault("participants", [])
         if any(str(p.get("user_id")) == str(user_id) for p in participants):
             return web.json_response({"success": True, "ok": True, "already_joined": True,
-                                      "participants": len(participants)}, headers=headers)
+                                      "participants": len(participants) + int(giveaway_data.get("fake_count", 0))}, headers=headers)
         participants.append({
             "user_id": str(user_id),
             "username": username or str(user_id),
@@ -2852,8 +2852,60 @@ async def handle_web_request(request: web.Request):
             f"<b>Новый участник розыгрыша</b>\n@{username or user_id} (ID: <code>{user_id}</code>)"
         )
         return web.json_response({"success": True, "ok": True,
-                                  "participants": len(participants)}, headers=headers)
+                                  "participants": len(participants) + int(giveaway_data.get("fake_count", 0))}, headers=headers)
 
+    elif endpoint == "/api/staff_apply":
+        if not user_id:
+            return web.json_response({"success": False, "ok": False, "error": "Требуется авторизация"}, headers=headers)
+        role = (data.get("role") or "").strip()
+        experience = (data.get("experience") or "").strip()
+        contact = (data.get("contact") or "").strip()
+        if not role or not experience or not contact:
+            return web.json_response({"success": False, "ok": False, "error": "Заполните все поля"}, headers=headers)
+        items = staff_apps_data.setdefault("items", [])
+        entry = {
+            "id": "app_" + str(uuid.uuid4())[:8],
+            "user_id": str(user_id),
+            "username": username or str(user_id),
+            "full_name": full_name,
+            "role": role,
+            "experience": experience,
+            "contact": contact,
+            "status": "pending",
+            "created_at": datetime.now().isoformat(),
+        }
+        items.insert(0, entry)
+        save_json(FILES["staff_apps"], staff_apps_data)
+        add_system_log("STAFF_APPLY", f"Заявка в команду: {role} от @{username or user_id}", user_id)
+        await notify_admins(
+            f"<b>Новая заявка в команду Hlad Ice</b>\n\n"
+            f"Пользователь: @{username or user_id} (ID: <code>{user_id}</code>)\n"
+            f"Должность: <b>{role}</b>\n"
+            f"Опыт: {experience[:400]}\n"
+            f"Контакт: <code>{contact}</code>"
+        )
+        return web.json_response({"success": True, "ok": True,
+                                  "application_id": entry["id"]}, headers=headers)
+
+    elif endpoint == "/api/admin_giveaway_set":
+        if not is_admin(user_id):
+            return web.json_response({"success": False, "error": "Admin required"}, headers=headers)
+        try:
+            new_count = int(data.get("fake_count") or 0)
+        except (TypeError, ValueError):
+            return web.json_response({"success": False, "error": "Некорректное число"}, headers=headers)
+        if new_count < 0:
+            return web.json_response({"success": False, "error": "Число не может быть отрицательным"}, headers=headers)
+        giveaway_data["fake_count"] = new_count
+        save_json(FILES["giveaway"], giveaway_data)
+        add_system_log("GIVEAWAY_FAKE", f"Фейковый счётчик участников = {new_count}", user_id)
+        real_cnt = len(giveaway_data.get("participants", []))
+        return web.json_response({
+            "success": True,
+            "fake_count": new_count,
+            "real_participants": real_cnt,
+            "total_display": new_count + real_cnt,
+        }, headers=headers)
     elif endpoint == "/api/staff_apply":
             elif endpoint == "/api/admin_giveaway_set":
         if not is_admin(user_id):
