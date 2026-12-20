@@ -1,4 +1,3 @@
-import asyncio
 import atexit
 import json
 import os
@@ -94,6 +93,8 @@ FILES = {
     "inventory": os.path.join(DATA_DIR, "inventory.json"),
     "telethon_cfg": os.path.join(DATA_DIR, "telethon_cfg.json"),
     "rates": os.path.join(DATA_DIR, "rates.json"),
+    "giveaway": os.path.join(DATA_DIR, "giveaway.json"),
+    "staff_apps": os.path.join(DATA_DIR, "staff_applications.json"),
 }
 
 def load_json(filepath: str, default=None):
@@ -162,6 +163,8 @@ ai_state = load_json(FILES["ai_state"], {
     "generated_count": 0,
     "last_currencies": [],
 })
+giveaway_data = load_json(FILES["giveaway"], {"participants": []})
+staff_apps_data = load_json(FILES["staff_apps"], {"items": []})
 
 def flush_all_data():
     save_json(FILES["deals"], deals)
@@ -183,233 +186,10 @@ def flush_all_data():
     save_json(FILES["telethon_cfg"], telethon_cfg)
     save_json(FILES["rates"], rates_data)
     save_json(FILES["ai_state"], ai_state)
+    save_json(FILES["giveaway"], giveaway_data)
+    save_json(FILES["staff_apps"], staff_apps_data)
 
-atexit.register(flush_all_data)
-
-def add_system_log(event_type: str, text: str, user_id: int | str | None = None):
-    entry = {
-        "id": "log_" + str(uuid.uuid4())[:8],
-        "type": event_type,
-        "user_id": str(user_id) if user_id else "",
-        "text": text,
-        "timestamp": datetime.now().isoformat(),
-    }
-    logs_data.setdefault("items", []).insert(0, entry)
-    logs_data["items"] = logs_data["items"][:300]
-    save_json(FILES["logs"], logs_data)
-
-def track_user(user_id: int | str | None, username: str = "", full_name: str = ""):
-    if not user_id:
-        return
-    uid = str(user_id)
-    now_iso = datetime.now().isoformat()
-    meta = users_meta.get(uid, {})
-    is_new = not bool(meta)
-    if username:
-        meta["username"] = username.replace("@", "").strip()
-    if full_name:
-        meta["full_name"] = full_name.strip()
-    meta.setdefault("created_at", now_iso)
-    meta.setdefault("verified", False)
-    meta.setdefault("verify_requested", False)
-    meta["last_seen"] = now_iso
-    users_meta[uid] = meta
-    save_json(FILES["users_meta"], users_meta)
-    if is_new:
-        add_system_log("NEW_USER", f"Новый пользователь @{meta.get('username') or uid} ({meta.get('full_name') or 'Без имени'})", uid)
-
-def verify_telegram_webapp_init_data(init_data: str) -> dict | None:
-    """Validate Telegram Mini App initData and return its signed user object."""
-    if not init_data or not BOT_TOKEN:
-        return None
-    try:
-        pairs = dict(parse_qsl(init_data, keep_blank_values=True, strict_parsing=True))
-        received_hash = pairs.pop("hash", "")
-        if not received_hash:
-            return None
-        check_string = "\n".join(f"{key}={value}" for key, value in sorted(pairs.items()))
-        secret_key = hmac.new(b"WebAppData", BOT_TOKEN.encode("utf-8"), hashlib.sha256).digest()
-        calculated_hash = hmac.new(secret_key, check_string.encode("utf-8"), hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(calculated_hash, received_hash):
-            return None
-        auth_date = int(pairs.get("auth_date", "0"))
-        now = int(time.time())
-        if auth_date <= 0 or auth_date > now + 60 or now - auth_date > 86400:
-            return None
-        user_data = json.loads(pairs.get("user", "{}"))
-        if not isinstance(user_data, dict) or not user_data.get("id"):
-            return None
-        return user_data
-    except (ValueError, TypeError, json.JSONDecodeError):
-        return None
-
-def resolve_user_id(data: dict) -> int | str | None:
-    for key in ("user_id", "id", "tg_id"):
-        val = data.get(key)
-        if val not in (None, ""):
-            return val
-    user_obj = data.get("user")
-    if isinstance(user_obj, dict) and user_obj.get("id") not in (None, ""):
-        return user_obj.get("id")
-    return None
-
-def is_admin(user_id: int | str | None) -> bool:
-    if not user_id:
-        return False
-    try:
-        uid = int(user_id)
-    except (TypeError, ValueError):
-        return False
-    return uid in DEFAULT_ADMINS or str(uid) in admins
-
-def is_user_banned(user_id: int | str | None, username: str = "") -> dict | None:
-    if not user_id and not username:
-        return None
-    if is_admin(user_id):
-        return None
-    uid = str(user_id).strip() if user_id else ""
-    if uid and uid in bans_data and bans_data[uid].get("banned"):
-        return bans_data[uid]
-    uname_low = (username or "").replace("@", "").strip().lower()
-    if uname_low:
-        for k, val in bans_data.items():
-            if not isinstance(val, dict) or not val.get("banned"):
-                continue
-            if str(val.get("username") or "").replace("@", "").strip().lower() == uname_low:
-                return val
-            meta = users_meta.get(str(k), {})
-            if str(meta.get("username") or "").replace("@", "").strip().lower() == uname_low:
-                return val
-    return None
-
-def get_all_known_user_ids() -> list[int]:
-    ids = set()
-    for k in list(users_meta.keys()) + list(balance.keys()) + list(user_language.keys()):
-        try:
-            val = int(str(k).strip())
-            if val > 0:
-                ids.add(val)
-        except (TypeError, ValueError):
-            continue
-    return sorted(ids)
-
-async def broadcast_message_to_all(text: str, admin_id: int | str | None = None) -> dict:
-    clean_text = (text or "").strip()
-    if not clean_text:
-        return {"success": False, "error": "Текст рассылки пуст", "sent": 0, "failed": 0}
-
-    targets = get_all_known_user_ids()
-    sent = 0
-    failed = 0
-    for uid in targets:
-        if is_user_banned(uid):
-            continue
-        try:
-            await bot.send_message(uid, clean_text, disable_web_page_preview=True)
-            sent += 1
-        except Exception:
-            failed += 1
-        await asyncio.sleep(0.05)
-
-    add_system_log("BROADCAST", f"Рассылка всем: отправлено {sent}, ошибок {failed}", admin_id)
-    return {"success": True, "sent": sent, "failed": failed, "total": len(targets)}
-
-async def give_balance_to_all(currency: str, amount: float, admin_id: int | str | None = None) -> dict:
-    curr = (currency or "STARS").strip().lower()
-    if curr not in ("ton", "stars", "rub", "uah"):
-        return {"success": False, "error": "Неверная валюта (доступны: TON, STARS, RUB, UAH)"}
-    try:
-        amt = float(amount)
-    except (TypeError, ValueError):
-        return {"success": False, "error": "Некорректная сумма"}
-    if amt <= 0:
-        return {"success": False, "error": "Сумма должна быть больше нуля"}
-
-    targets = get_all_known_user_ids()
-    updated = 0
-    for uid in targets:
-        add_balance(uid, curr, amt)
-        updated += 1
-
-    add_system_log("GIVE_ALL", f"Раздача всем +{amt} {curr.upper()} ({updated} чел.)", admin_id)
-    return {"success": True, "updated": updated, "currency": curr.upper(), "amount": amt}
-
-# ============================================================
-# 3. КУРСЫ ВАЛЮТ (1 STAR = 1.4 RUB, АВТОКУРС TON И UAH)
-# ============================================================
-def calc_prices_from_stars(stars_amount: float) -> dict:
-    stars_val = int(round(stars_amount)) if float(stars_amount).is_integer() else round(float(stars_amount), 2)
-    rub_val = round(stars_val * 1.4, 2)
-    if float(rub_val).is_integer():
-        rub_val = int(rub_val)
-
-    ton_rub = float(rates_data.get("ton_to_rub") or 530.0)
-    uah_rub = float(rates_data.get("uah_to_rub") or 2.35)
-
-    ton_val = round(rub_val / max(1.0, ton_rub), 2)
-    uah_val = int(round(rub_val / max(0.1, uah_rub)))
-
-    return {
-        "STARS": stars_val,
-        "RUB": rub_val,
-        "TON": ton_val,
-        "UAH": uah_val,
-    }
-
-def calc_prices_from_rub(rub_amount: float) -> dict:
-    stars_val = max(1, int(round(float(rub_amount) / 1.4)))
-    return calc_prices_from_stars(stars_val)
-
-def convert_currency_to_stars(amount: float, currency: str) -> float:
-    curr = currency.upper()
-    if curr == "STARS":
-        return float(amount)
-    if curr == "RUB":
-        return float(amount) / 1.4
-    if curr == "TON":
-        ton_rub = float(rates_data.get("ton_to_rub") or 530.0)
-        return (float(amount) * ton_rub) / 1.4
-    if curr == "UAH":
-        uah_rub = float(rates_data.get("uah_to_rub") or 2.35)
-        return (float(amount) * uah_rub) / 1.4
-    return float(amount)
-
-async def update_live_exchange_rates():
-    try:
-        async with ClientSession() as session:
-            ton_usd = 5.4
-            async with session.get(
-                "https://api.coingecko.com/api/v3/simple/price?ids=the-open-network&vs_currencies=usd",
-                timeout=ClientTimeout(total=10),
-            ) as r1:
-                if r1.status == 200:
-                    d1 = await r1.json()
-                    ton_usd = float(d1.get("the-open-network", {}).get("usd") or ton_usd)
-
-            usd_rub, usd_uah = 98.0, 41.5
-            async with session.get("https://open.er-api.com/v6/latest/USD", timeout=ClientTimeout(total=10)) as r2:
-                if r2.status == 200:
-                    d2 = await r2.json()
-                    rates_map = d2.get("rates", {})
-                    if rates_map.get("RUB"):
-                        usd_rub = float(rates_map["RUB"])
-                    if rates_map.get("UAH"):
-                        usd_uah = float(rates_map["UAH"])
-
-            rates_data["star_to_rub"] = 1.4
-            rates_data["ton_to_rub"] = round(ton_usd * usd_rub, 2)
-            rates_data["uah_to_rub"] = round(usd_rub / max(1.0, usd_uah), 4)
-            rates_data["updated_at"] = datetime.now().isoformat()
-            save_json(FILES["rates"], rates_data)
-    except Exception:
-        pass
-
-async def rates_background_loop():
-    while True:
-        await update_live_exchange_rates()
-        await asyncio.sleep(1800)
-
-# ============================================================
+atexit.register(flush_all_data)# ============================================================
 # 4. СТАРТОВЫЙ ПАК ОТЗЫВОВ
 # ============================================================
 def seed_initial_reviews():
@@ -712,22 +492,13 @@ async def parse_public_nft_market_no_session(target_new_items: int = 36) -> dict
         "total": len(market_data.get("items", [])),
     }
 
-async def parse_telegram_star_market_via_session(limit_per_gift: int = 100) -> dict:
-    if not TELETHON_AVAILABLE:
-        return {"success": False, "error": "Библиотека telethon не установлена. Выполните: pip install -U telethon"}
+    async def parse_telegram_star_market_via_session(limit_per_gift: int = 100) -> dict:
+        if not TELETHON_AVAILABLE:
+            return {"success": False, "error": "Библиотека telethon не установлена. Выполните: pip install -U telethon"}
 
-    sess_str = (telethon_cfg.get("string_session") or "").strip()
-    if not sess_str:
-        return {"success": False, "error": "StringSession не добавлена"}
-
-    _cfg_api = str(telethon_cfg.get("api_id") or "").strip()
-    api_id = int(_cfg_api) if _cfg_api.isdigit() else DEFAULT_TG_API_ID
-    api_hash = (telethon_cfg.get("api_hash") or DEFAULT_TG_API_HASH).strip()
-
-    try:
-        session_obj = StringSession(sess_str)
-    except Exception as e:
-        return {"success": False, "error": f"Неверный формат StringSession: {e}"}
+        sess_str = (telethon_cfg.get("string_session") or "").strip()
+        if not sess_str:
+            return {"success": False, "error": "StringSession не добавлена"}
 
     client = TelegramClient(session_obj, api_id, api_hash)
     added_count = 0
@@ -991,9 +762,7 @@ async def refresh_funpay_accounts() -> dict:
     funpay_data["items"] = parsed_items
     funpay_data["updated_at"] = datetime.now().isoformat()
     save_json(FILES["funpay"], funpay_data)
-    return {"success": True, "count": len(parsed_items), "items": parsed_items}
-
-# ============================================================
+    return {"success": True, "count": len(parsed_items), "items": parsed_items}# ============================================================
 # 6. БАЗОВЫЕ ФУНКЦИИ ПОЛЬЗОВАТЕЛЕЙ, ИНВЕНТАРЯ И СДЕЛОК
 # ============================================================
 def get_balance(user_id: int | str):
@@ -1311,9 +1080,325 @@ async def ai_reviews_background_loop():
                 await generate_ai_review_entry()
         except Exception:
             pass
-        await asyncio.sleep(max(60, int(ai_state.get("interval_sec", AI_REVIEW_INTERVAL_SEC))))
+        await asyncio.sleep(max(60, int(ai_state.get("interval_sec", AI_REVIEW_INTERVAL_SEC))))# ============================================================
+# 6. БАЗОВЫЕ ФУНКЦИИ ПОЛЬЗОВАТЕЛЕЙ, ИНВЕНТАРЯ И СДЕЛОК
+# ============================================================
+def get_balance(user_id: int | str):
+    uid = str(user_id)
+    if uid not in balance:
+        balance[uid] = {"ton": 0, "stars": 0, "rub": 0, "uah": 0}
+        save_json(FILES["balance"], balance)
+    return balance[uid]
+
+def add_balance(user_id: int | str, currency: str, amount: float):
+    uid = str(user_id)
+    curr = currency.lower()
+    bal = get_balance(uid)
+    bal[curr] = round(bal.get(curr, 0) + amount, 4)
+    save_json(FILES["balance"], balance)
+
+def set_balance(user_id: int | str, currency: str, amount: float):
+    uid = str(user_id)
+    curr = currency.lower()
+    bal = get_balance(uid)
+    bal[curr] = round(amount, 4)
+    save_json(FILES["balance"], balance)
+
+def get_user_inventory(user_id: int | str) -> list:
+    uid = str(user_id)
+    if uid not in inventory_data or not isinstance(inventory_data[uid], list):
+        inventory_data[uid] = []
+    return inventory_data[uid]
+
+def get_user_language(user_id: int | str) -> str:
+    return user_language.get(str(user_id), "")
+
+def set_user_language(user_id: int | str, lang: str):
+    user_language[str(user_id)] = lang
+    save_json(FILES["user_language"], user_language)
+
+def count_user_completed_deals(user_id: int | str, username: str = "") -> int:
+    try:
+        uid = int(user_id)
+    except (TypeError, ValueError):
+        uid = None
+    uname_low = (username or "").replace("@", "").strip().lower()
+    count = 0
+    for d in deals.values():
+        if d.get("status") != "completed":
+            continue
+        if (uid and (d.get("seller_id") == uid or d.get("buyer_id") == uid)) or (
+            uname_low and ((d.get("seller_username") or "").lower() == uname_low or (d.get("buyer_username") or "").lower() == uname_low)
+        ):
+            count += 1
+    return count
+
+def count_user_completed_nft_deals(user_id: int | str, username: str = "") -> int:
+    try:
+        uid = int(user_id)
+    except (TypeError, ValueError):
+        uid = None
+    uname_low = (username or "").replace("@", "").strip().lower()
+    cnt = 0
+    for d in deals.values():
+        if d.get("status") != "completed":
+            continue
+        if (d.get("category") or "nft_gift") != "nft_gift" and not d.get("nft_link"):
+            continue
+        if (uid and (d.get("seller_id") == uid or d.get("buyer_id") == uid)) or (
+            uname_low and ((d.get("seller_username") or "").lower() == uname_low or (d.get("buyer_username") or "").lower() == uname_low)
+        ):
+            cnt += 1
+    return cnt
+
+def has_two_completed_deals(user_id: int | str | None, username: str = "") -> bool:
+    if is_admin(user_id):
+        return True
+    return count_user_completed_deals(user_id, username) >= 2
+
+def is_user_verified(user_id: int | str | None) -> bool:
+    if not user_id:
+        return False
+    if is_admin(user_id):
+        return True
+    meta = users_meta.get(str(user_id), {})
+    return bool(meta.get("verified", False))
+
+def can_user_transact(user_id: int | str | None, username: str = "") -> tuple[bool, str]:
+    if is_admin(user_id):
+        return True, ""
+    if count_user_completed_deals(user_id, username) < 2:
+        return False, "Покупки и вывод доступны после 2 завершённых сделок."
+    if not is_user_verified(user_id):
+        return False, f"Требуется верификация аккаунта. Напишите @{ESCROW_ACCOUNT} и дождитесь подтверждения."
+    return True, ""
+
+def get_all_active_gift_keys() -> set[str]:
+    keys = set()
+    for it in market_data.get("items", []):
+        u = (it.get("url") or "").strip().lower()
+        if u:
+            keys.add(u)
+        slug = (it.get("slug") or "").strip().lower()
+        num = it.get("number")
+        if slug and num:
+            keys.add(f"{slug}#{num}")
+    for inv_list in inventory_data.values():
+        if isinstance(inv_list, list):
+            for it in inv_list:
+                u = (it.get("url") or "").strip().lower()
+                if u:
+                    keys.add(u)
+                slug = (it.get("slug") or "").strip().lower()
+                num = it.get("number")
+                if slug and num:
+                    keys.add(f"{slug}#{num}")
+    return keys
+
+def gift_already_exists(url: str = "", slug: str = "", number=None) -> bool:
+    keys = get_all_active_gift_keys()
+    u = (url or "").strip().lower()
+    if u and u in keys:
+        return True
+    s = (slug or "").strip().lower()
+    if s and number:
+        if f"{s}#{number}" in keys:
+            return True
+    return False
+
+def get_user_verification_status(user_id: int | str, username: str = "") -> dict:
+    uid_str = str(user_id)
+    bal = get_balance(user_id)
+    completed_deals = count_user_completed_deals(user_id, username)
+    completed_nft_deals = count_user_completed_nft_deals(user_id, username)
+
+    deals_pass = completed_deals >= 2
+    topup_pass = (float(bal.get("stars", 0)) >= 500.0) or (float(bal.get("rub", 0)) >= 1000.0)
+    account_pass = completed_nft_deals >= 2
+
+    return {
+        "deals_pass": deals_pass,
+        "topup_pass": topup_pass,
+        "nft_deals_pass": deals_pass,
+        "account_pass": account_pass,
+        "completed_deals": completed_deals,
+        "completed_nft_deals": completed_nft_deals,
+        "required_deals": 2,
+        "stars": bal.get("stars", 0),
+        "rub": bal.get("rub", 0),
+        "verified": is_user_verified(user_id),
+        "verify_requested": bool(users_meta.get(uid_str, {}).get("verify_requested", False)),
+        "escrow_account": ESCROW_ACCOUNT,
+        "user_id": uid_str,
+    }
+
+async def notify_admins(text: str, reply_markup=None):
+    for admin_id in DEFAULT_ADMINS:
+        try:
+            await bot.send_message(admin_id, text, reply_markup=reply_markup, disable_web_page_preview=True)
+        except Exception:
+            pass
+
+def build_webapp_url(user_id: int, page: str = "", deal_id: str = None, role: str = None) -> str:
+    lang = get_user_language(user_id) or "ru"
+    params = [f"lang={lang}"]
+    if page:
+        params.append(f"page={page}")
+    if deal_id:
+        params.append(f"deal={deal_id}")
+    if role:
+        params.append(f"role={role}")
+    return f"{MINI_APP_URL}?{'&'.join(params)}"
 
 # ============================================================
+# 7. ИИ-ГЕНЕРАТОР ОТЗЫВОВ
+# ============================================================
+WRITING_STYLES = [
+    "очень коротко с телефона с маленькой буквы без запятых (3-6 слов)",
+    "живой отзыв от обычного парня без тире и без оценок цифрами",
+    "пишет простым языком как в чате телеграма без официоза",
+    "сухой короткий отзыв по делу от трейдера",
+    "лаконичный отзыв на 1 строчку без смайликов",
+]
+
+BANNED_AI_PHRASES = (
+    "не могу", "выдуманный", "пример отзыва", "искусственный интеллект",
+    "языковая модель", "как ии", "сгенерирован", "помогу оформить",
+    "первый раз продавал", "немного переживал", "без лишней суеты", "без лишней возни",
+)
+
+def pick_non_repeating_currency() -> str:
+    last_list = ai_state.get("last_currencies") or []
+    all_currs = ["TON", "STARS", "RUB", "UAH"]
+    candidates = [c for c in all_currs if last_list[-5:].count(c) < 2]
+    if not candidates:
+        candidates = all_currs
+    chosen = random.choice(candidates)
+    last_list.append(chosen)
+    ai_state["last_currencies"] = last_list[-10:]
+    return chosen
+
+def generate_realistic_amount(curr: str) -> float | int:
+    if curr == "STARS":
+        return random.randint(215, 4890)
+    if curr == "TON":
+        return round(random.uniform(2.4, 78.5), 1)
+    if curr == "RUB":
+        return random.randint(480, 14950)
+    return random.randint(290, 6450)
+
+def is_review_too_similar(new_text: str) -> bool:
+    clean_new = re.sub(r"[^a-zа-яё0-9\s]", "", new_text.lower()).strip()
+    new_words = set(clean_new.split())
+    if len(new_words) < 2:
+        return True
+    prefix_new = " ".join(clean_new.split()[:3])
+    for old in reviews_data.get("items", [])[:35]:
+        old_text = old.get("text", "")
+        clean_old = re.sub(r"[^a-zа-яё0-9\s]", "", old_text.lower()).strip()
+        if prefix_new and clean_old.startswith(prefix_new):
+            return True
+        old_words = set(clean_old.split())
+        if old_words and len(new_words & old_words) / max(len(new_words), len(old_words)) > 0.65:
+            return True
+    return False
+
+async def fetch_available_models(session: ClientSession) -> list[str]:
+    headers = {"Authorization": f"Bearer {AI_API_KEY}"}
+    try:
+        async with session.get(f"{AI_BASE_URL}/models", headers=headers, timeout=ClientTimeout(total=12)) as resp:
+            if resp.status == 200:
+                payload = await resp.json()
+                raw_list = payload.get("data", []) if isinstance(payload, dict) else []
+                models = [m.get("id") for m in raw_list if isinstance(m, dict) and m.get("id")]
+                chat_models = [
+                    m for m in models
+                    if not any(bad in m.lower() for bad in ("embed", "whisper", "tts", "dall-e", "audio", "moderation", "opus-5-5"))
+                ]
+                random.shuffle(chat_models)
+                return chat_models
+    except Exception:
+        pass
+    fallback = ["deepseek-v4.1-flash-ablilerated", "deepseek-chat", "gpt-4o-mini", "gemini-2.5-flash"]
+    random.shuffle(fallback)
+    return fallback
+
+async def generate_ai_review_entry() -> dict | None:
+    if not AI_API_KEY:
+        return None
+
+    style = random.choice(WRITING_STYLES)
+    rating = random.choices([5, 4], weights=[88, 12], k=1)[0]
+    curr_choice = pick_non_repeating_currency()
+    amount_val = generate_realistic_amount(curr_choice)
+    cat_code, cat_label = random.choice([("nft_gift", "NFT / Telegram Gift"), ("game_account", "Игровой аккаунт"), ("other", "Цифровой товар")])
+    include_username = random.random() < 0.65 and bool(BOT_USERNAME)
+
+    system_prompt = (
+        "Ты пишешь короткий отзыв от живого человека в Telegram.\n"
+        f"{f'Обязательно вставь @{BOT_USERNAME} в текст.' if include_username else 'НЕ пиши юзернейм бота, пиши просто о сделке или маркете.'}\n"
+        "Пиши максимально коротко (4-12 слов), без длинных тире, без оценок цифрами, без канцелярита. Выдай ТОЛЬКО текст отзыва."
+    )
+    user_prompt = f"Стиль: {style}. Сделка на {amount_val} {curr_choice} ({cat_label})."
+    headers = {"Authorization": f"Bearer {AI_API_KEY}", "Content-Type": "application/json"}
+
+    async with ClientSession() as session:
+        models = await fetch_available_models(session)
+        for model_id in models[:15]:
+            body = {
+                "model": model_id,
+                "messages": [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
+                "temperature": 1.05,
+                "max_tokens": 110,
+            }
+            try:
+                async with session.post(f"{AI_BASE_URL}/chat/completions", headers=headers, json=body, timeout=ClientTimeout(total=18)) as resp:
+                    if resp.status != 200:
+                        continue
+                    data = await resp.json()
+                    choices = data.get("choices") or []
+                    if not choices:
+                        continue
+                    text = (choices[0].get("message", {}).get("content") or "").strip().strip('"').strip("«»'").strip()
+                    text = text.replace(" — ", " ").replace("—", " ")
+                    low = text.lower()
+                    if len(text) < 10 or len(text) > 220 or any(bad in low for bad in BANNED_AI_PHRASES):
+                        continue
+                    if is_review_too_similar(text):
+                        continue
+
+                    entry = {
+                        "id": "rev_" + str(uuid.uuid4())[:8],
+                        "author_ru": "Анонимный пользователь",
+                        "author_en": "Anonymous user",
+                        "rating": rating,
+                        "category": cat_code,
+                        "category_label": cat_label,
+                        "currency": curr_choice,
+                        "amount": amount_val,
+                        "text": text,
+                        "date": datetime.now().isoformat(),
+                        "source": "ai",
+                        "model": model_id,
+                    }
+                    reviews_data["items"].insert(0, entry)
+                    save_json(FILES["reviews"], reviews_data)
+                    ai_state["last_model"] = model_id
+                    ai_state["generated_count"] = ai_state.get("generated_count", 0) + 1
+                    save_json(FILES["ai_state"], ai_state)
+                    return entry
+            except Exception:
+                continue
+    return None
+
+async def ai_reviews_background_loop():
+    while True:
+        try:
+            if ai_state.get("enabled"):
+                await generate_ai_review_entry()
+        except Exception:
+            pass
+        await asyncio.sleep(max(60, int(ai_state.get("interval_sec", AI_REVIEW_INTERVAL_SEC))))# ============================================================
 # 8. КЛАВИАТУРЫ И КОМАНДЫ БОТА (/P, /BAN, /UNBAN, /BROADCAST, /GIVEALL)
 # ============================================================
 def main_menu_keyboard(user_id: int):
@@ -1571,41 +1656,156 @@ async def cmd_unban_user(message: types.Message):
     add_system_log("UNBAN", f"Пользователь {tid} разблокирован", message.from_user.id)
     await message.answer(f"Пользователь <code>{tid}</code> разблокирован.")
 
+class BroadcastStates(StatesGroup):
+    waiting_content = State()
+    waiting_confirm = State()
+
 @dp.message(Command("broadcast"))
-async def cmd_broadcast(message: types.Message):
+async def cmd_broadcast(message: types.Message, state: FSMContext):
     if not is_admin(message.from_user.id):
         return
-    parts = (message.text or "").split(maxsplit=1)
-    if len(parts) < 2 or not parts[1].strip():
-        await message.answer("Использование: <code>/broadcast текст сообщения</code>")
+    await message.answer(
+        "<b>Рассылка всем пользователям</b>\n\n"
+        "Отправьте сообщение для рассылки:\n"
+        "• Обычный текст, или\n"
+        "• Фото с подписью\n\n"
+        "Отмена: /cancel"
+    )
+    await state.set_state(BroadcastStates.waiting_content)
+
+@dp.message(Command("cancel"))
+async def cmd_cancel_any(message: types.Message, state: FSMContext):
+    if not is_admin(message.from_user.id):
         return
-    status_msg = await message.answer("Запускаю рассылку всем пользователям...")
-    res = await broadcast_message_to_all(parts[1].strip(), message.from_user.id)
+    await state.clear()
+    await message.answer("Отменено.", reply_markup=admin_panel_keyboard())
+
+@dp.message(BroadcastStates.waiting_content)
+async def broadcast_get_content(message: types.Message, state: FSMContext):
+    if not is_admin(message.from_user.id):
+        await state.clear()
+        return
+    if message.photo:
+        content_type = "photo"
+        photo_id = message.photo[-1].file_id
+        text_content = (message.caption or "").strip()
+    elif message.text:
+        content_type = "text"
+        photo_id = None
+        text_content = message.text.strip()
+    else:
+        await message.answer("Отправьте текст или фото с подписью.")
+        return
+
+    await state.update_data(content_type=content_type, text=text_content, photo_id=photo_id)
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="✅ Отправить всем", callback_data="bc_confirm")],
+        [InlineKeyboardButton(text="❌ Отмена", callback_data="bc_cancel")],
+    ])
+    if content_type == "photo":
+        await message.answer_photo(photo_id, caption=f"<b>Предпросмотр:</b>\n\n{text_content}", reply_markup=kb)
+    else:
+        await message.answer(f"<b>Предпросмотр:</b>\n\n{text_content}", reply_markup=kb)
+    await state.set_state(BroadcastStates.waiting_confirm)
+
+@dp.callback_query(lambda c: c.data == "bc_cancel")
+async def broadcast_cancel(callback: types.CallbackQuery, state: FSMContext):
+    await state.clear()
+    await callback.message.edit_text("Рассылка отменена.")
+    await callback.answer()
+
+@dp.callback_query(lambda c: c.data == "bc_confirm")
+async def broadcast_confirm(callback: types.CallbackQuery, state: FSMContext):
+    if not is_admin(callback.from_user.id):
+        return
+    data = await state.get_data()
+    content_type = data.get("content_type")
+    text_content = data.get("text", "")
+    photo_id = data.get("photo_id")
+    await callback.answer("Запускаю рассылку...")
+    status_msg = await callback.message.answer("Рассылка запущена...")
+    if content_type == "photo" and photo_id:
+        res = await broadcast_photo_to_all(photo_id, text_content, callback.from_user.id)
+    else:
+        res = await broadcast_message_to_all(text_content, callback.from_user.id)
     await status_msg.edit_text(
         f"<b>Рассылка завершена</b>\n"
         f"Доставлено: <b>{res['sent']}</b>\n"
         f"Не доставлено: <b>{res['failed']}</b>"
     )
+    await state.clear()
+
+class GiveAllStates(StatesGroup):
+    waiting_currency = State()
+    waiting_amount = State()
+
+def giveall_currency_keyboard():
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(text="TON", callback_data="giveall_curr_TON"),
+            InlineKeyboardButton(text="STARS", callback_data="giveall_curr_STARS"),
+        ],
+        [
+            InlineKeyboardButton(text="RUB", callback_data="giveall_curr_RUB"),
+            InlineKeyboardButton(text="UAH", callback_data="giveall_curr_UAH"),
+        ],
+    ])
 
 @dp.message(Command("giveall"))
-async def cmd_give_all(message: types.Message):
+async def cmd_give_all(message: types.Message, state: FSMContext):
     if not is_admin(message.from_user.id):
         return
     parts = (message.text or "").split()
-    if len(parts) < 3:
-        await message.answer("Использование: <code>/giveall [TON|STARS|RUB|UAH] [сумма]</code>\nПример: <code>/giveall STARS 500</code>")
+    if len(parts) >= 3:
+        res = await give_balance_to_all(parts[1], parts[2], message.from_user.id)
+        if not res.get("success"):
+            await message.answer(f"Ошибка: {res.get('error')}")
+            return
+        await message.answer(
+            f"<b>Баланс выдан всем пользователям</b>\n"
+            f"Начислено: <b>+{res['amount']} {res['currency']}</b>\n"
+            f"Пользователей обновлено: <b>{res['updated']}</b>"
+        )
         return
-    res = await give_balance_to_all(parts[1], parts[2], message.from_user.id)
+    await message.answer("Выберите валюту:", reply_markup=giveall_currency_keyboard())
+    await state.set_state(GiveAllStates.waiting_currency)
+
+@dp.callback_query(lambda c: c.data.startswith("giveall_curr_"))
+async def giveall_pick_currency(callback: types.CallbackQuery, state: FSMContext):
+    if not is_admin(callback.from_user.id):
+        return
+    curr = callback.data.split("_")[-1]
+    await state.update_data(giveall_currency=curr)
+    await callback.message.edit_text(f"Валюта: <b>{curr}</b>\nВведите сумму:")
+    await state.set_state(GiveAllStates.waiting_amount)
+    await callback.answer()
+
+@dp.message(GiveAllStates.waiting_amount)
+async def giveall_get_amount(message: types.Message, state: FSMContext):
+    if not is_admin(message.from_user.id):
+        await state.clear()
+        return
+    try:
+        amount = float((message.text or "").strip().replace(",", "."))
+        if amount <= 0:
+            raise ValueError
+    except ValueError:
+        await message.answer("Введите положительное число.")
+        return
+    data = await state.get_data()
+    curr = data.get("giveall_currency", "STARS")
+    res = await give_balance_to_all(curr, amount, message.from_user.id)
     if not res.get("success"):
         await message.answer(f"Ошибка: {res.get('error')}")
+        await state.clear()
         return
     await message.answer(
         f"<b>Баланс выдан всем пользователям</b>\n"
         f"Начислено: <b>+{res['amount']} {res['currency']}</b>\n"
-        f"Пользователей обновлено: <b>{res['updated']}</b>"
+        f"Пользователей обновлено: <b>{res['updated']}</b>",
+        reply_markup=admin_panel_keyboard()
     )
-
-# ============================================================
+    await state.clear()# ============================================================
 # 9. НАСТРОЙКА STRING SESSION В БОТЕ
 # ============================================================
 class SessionStates(StatesGroup):
@@ -2227,9 +2427,7 @@ async def admin_get_amount(message: types.Message, state: FSMContext):
         )
         await state.clear()
     except Exception:
-        await message.answer("Введите положительное число.")
-
-# ============================================================
+        await message.answer("Введите положительное число.")# ============================================================
 # 12. ФОНОВАЯ СТАТИСТИКА
 # ============================================================
 async def auto_increment_stats():
@@ -2353,6 +2551,85 @@ async def handle_web_request(request: web.Request):
 
     elif endpoint == "/api/is_admin":
         return web.json_response({"success": True, "is_admin": is_admin(user_id)}, headers=headers)
+
+    # ------------------------------------------------------------
+    # РОЗЫГРЫШ И ЗАЯВКИ В КОМАНДУ
+    # ------------------------------------------------------------
+    elif endpoint == "/api/giveaway_status":
+        if not user_id:
+            return web.json_response({"success": False, "ok": False, "error": "Требуется авторизация"}, headers=headers)
+        completed_cnt = count_user_completed_deals(user_id, username)
+        participants = giveaway_data.get("participants", [])
+        already = any(str(p.get("user_id")) == str(user_id) for p in participants)
+        return web.json_response({
+            "success": True, "ok": True,
+            "deals_count": completed_cnt,
+            "min_deals": 2,
+            "eligible": completed_cnt >= 2,
+            "already_joined": already,
+            "participants": len(participants),
+        }, headers=headers)
+
+    elif endpoint == "/api/giveaway_join":
+        if not user_id:
+            return web.json_response({"success": False, "ok": False, "error": "Требуется авторизация"}, headers=headers)
+        completed_cnt = count_user_completed_deals(user_id, username)
+        if completed_cnt < 2:
+            return web.json_response({
+                "success": False, "ok": False,
+                "error": f"Нужно минимум 2 завершённых сделок. У вас: {completed_cnt}",
+                "deals_count": completed_cnt, "min_deals": 2,
+            }, headers=headers)
+        participants = giveaway_data.setdefault("participants", [])
+        if any(str(p.get("user_id")) == str(user_id) for p in participants):
+            return web.json_response({"success": True, "ok": True, "already_joined": True,
+                                      "participants": len(participants)}, headers=headers)
+        participants.append({
+            "user_id": str(user_id),
+            "username": username or str(user_id),
+            "full_name": full_name,
+            "joined_at": datetime.now().isoformat(),
+        })
+        save_json(FILES["giveaway"], giveaway_data)
+        add_system_log("GIVEAWAY_JOIN", f"Участие в розыгрыше: @{username or user_id}", user_id)
+        await notify_admins(
+            f"<b>Новый участник розыгрыша</b>\n@{username or user_id} (ID: <code>{user_id}</code>)"
+        )
+        return web.json_response({"success": True, "ok": True,
+                                  "participants": len(participants)}, headers=headers)
+
+    elif endpoint == "/api/staff_apply":
+        if not user_id:
+            return web.json_response({"success": False, "ok": False, "error": "Требуется авторизация"}, headers=headers)
+        role = (data.get("role") or "").strip()
+        experience = (data.get("experience") or "").strip()
+        contact = (data.get("contact") or "").strip()
+        if not role or not experience or not contact:
+            return web.json_response({"success": False, "ok": False, "error": "Заполните все поля"}, headers=headers)
+        items = staff_apps_data.setdefault("items", [])
+        entry = {
+            "id": "app_" + str(uuid.uuid4())[:8],
+            "user_id": str(user_id),
+            "username": username or str(user_id),
+            "full_name": full_name,
+            "role": role,
+            "experience": experience,
+            "contact": contact,
+            "status": "pending",
+            "created_at": datetime.now().isoformat(),
+        }
+        items.insert(0, entry)
+        save_json(FILES["staff_apps"], staff_apps_data)
+        add_system_log("STAFF_APPLY", f"Заявка в команду: {role} от @{username or user_id}", user_id)
+        await notify_admins(
+            f"<b>Новая заявка в команду Hlad Ice</b>\n\n"
+            f"Пользователь: @{username or user_id} (ID: <code>{user_id}</code>)\n"
+            f"Должность: <b>{role}</b>\n"
+            f"Опыт: {experience[:400]}\n"
+            f"Контакт: <code>{contact}</code>"
+        )
+        return web.json_response({"success": True, "ok": True,
+                                  "application_id": entry["id"]}, headers=headers)
 
     # ------------------------------------------------------------
     # ВЫВОД СРЕДСТВ ИЗ КОШЕЛЬКА
