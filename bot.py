@@ -190,7 +190,251 @@ def flush_all_data():
     save_json(FILES["giveaway"], giveaway_data)
     save_json(FILES["staff_apps"], staff_apps_data)
 
-atexit.register(flush_all_data)# ============================================================
+atexit.register(flush_all_data)
+# ============================================================
+# 3. ФУНКЦИИ ПОЛЬЗОВАТЕЛЕЙ, БАНЫ, РАССЫЛКА
+# ============================================================
+def add_system_log(event_type: str, text: str, user_id: int | str | None = None):
+    entry = {
+        "id": "log_" + str(uuid.uuid4())[:8],
+        "type": event_type,
+        "user_id": str(user_id) if user_id else "",
+        "text": text,
+        "timestamp": datetime.now().isoformat(),
+    }
+    logs_data.setdefault("items", []).insert(0, entry)
+    logs_data["items"] = logs_data["items"][:300]
+    save_json(FILES["logs"], logs_data)
+
+def track_user(user_id: int | str | None, username: str = "", full_name: str = ""):
+    if not user_id:
+        return
+    uid = str(user_id)
+    now_iso = datetime.now().isoformat()
+    meta = users_meta.get(uid, {})
+    is_new = not bool(meta)
+    if username:
+        meta["username"] = username.replace("@", "").strip()
+    if full_name:
+        meta["full_name"] = full_name.strip()
+    meta.setdefault("created_at", now_iso)
+    meta.setdefault("verified", False)
+    meta.setdefault("verify_requested", False)
+    meta["last_seen"] = now_iso
+    users_meta[uid] = meta
+    save_json(FILES["users_meta"], users_meta)
+    if is_new:
+        add_system_log("NEW_USER", f"Новый пользователь @{meta.get('username') or uid} ({meta.get('full_name') or 'Без имени'})", uid)
+
+def verify_telegram_webapp_init_data(init_data: str) -> dict | None:
+    """Validate Telegram Mini App initData and return its signed user object."""
+    if not init_data or not BOT_TOKEN:
+        return None
+    try:
+        pairs = dict(parse_qsl(init_data, keep_blank_values=True, strict_parsing=True))
+        received_hash = pairs.pop("hash", "")
+        if not received_hash:
+            return None
+        check_string = "\n".join(f"{key}={value}" for key, value in sorted(pairs.items()))
+        secret_key = hmac.new(b"WebAppData", BOT_TOKEN.encode("utf-8"), hashlib.sha256).digest()
+        calculated_hash = hmac.new(secret_key, check_string.encode("utf-8"), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(calculated_hash, received_hash):
+            return None
+        auth_date = int(pairs.get("auth_date", "0"))
+        now = int(time.time())
+        if auth_date <= 0 or auth_date > now + 60 or now - auth_date > 86400:
+            return None
+        user_data = json.loads(pairs.get("user", "{}"))
+        if not isinstance(user_data, dict) or not user_data.get("id"):
+            return None
+        return user_data
+    except (ValueError, TypeError, json.JSONDecodeError):
+        return None
+
+def resolve_user_id(data: dict) -> int | str | None:
+    for key in ("user_id", "id", "tg_id"):
+        val = data.get(key)
+        if val not in (None, ""):
+            return val
+    user_obj = data.get("user")
+    if isinstance(user_obj, dict) and user_obj.get("id") not in (None, ""):
+        return user_obj.get("id")
+    return None
+
+def is_admin(user_id: int | str | None) -> bool:
+    if not user_id:
+        return False
+    try:
+        uid = int(user_id)
+    except (TypeError, ValueError):
+        return False
+    return uid in DEFAULT_ADMINS or str(uid) in admins
+
+def is_user_banned(user_id: int | str | None, username: str = "") -> dict | None:
+    if not user_id and not username:
+        return None
+    if is_admin(user_id):
+        return None
+    uid = str(user_id).strip() if user_id else ""
+    if uid and uid in bans_data and bans_data[uid].get("banned"):
+        return bans_data[uid]
+    uname_low = (username or "").replace("@", "").strip().lower()
+    if uname_low:
+        for k, val in bans_data.items():
+            if not isinstance(val, dict) or not val.get("banned"):
+                continue
+            if str(val.get("username") or "").replace("@", "").strip().lower() == uname_low:
+                return val
+            meta = users_meta.get(str(k), {})
+            if str(meta.get("username") or "").replace("@", "").strip().lower() == uname_low:
+                return val
+    return None
+
+def get_all_known_user_ids() -> list[int]:
+    ids = set()
+    for k in list(users_meta.keys()) + list(balance.keys()) + list(user_language.keys()):
+        try:
+            val = int(str(k).strip())
+            if val > 0:
+                ids.add(val)
+        except (TypeError, ValueError):
+            continue
+    return sorted(ids)
+
+async def broadcast_message_to_all(text: str, admin_id: int | str | None = None) -> dict:
+    clean_text = (text or "").strip()
+    if not clean_text:
+        return {"success": False, "error": "Текст рассылки пуст", "sent": 0, "failed": 0}
+
+    targets = get_all_known_user_ids()
+    sent = 0
+    failed = 0
+    for uid in targets:
+        if is_user_banned(uid):
+            continue
+        try:
+            await bot.send_message(uid, clean_text, disable_web_page_preview=True)
+            sent += 1
+        except Exception:
+            failed += 1
+        await asyncio.sleep(0.05)
+
+    add_system_log("BROADCAST", f"Рассылка всем: отправлено {sent}, ошибок {failed}", admin_id)
+    return {"success": True, "sent": sent, "failed": failed, "total": len(targets)}
+
+async def broadcast_photo_to_all(photo_file_id: str, caption: str, admin_id=None) -> dict:
+    clean_cap = (caption or "").strip()[:1024]
+    targets = get_all_known_user_ids()
+    sent = 0
+    failed = 0
+    for uid in targets:
+        if is_user_banned(uid):
+            continue
+        try:
+            await bot.send_photo(uid, photo=photo_file_id, caption=clean_cap)
+            sent += 1
+        except Exception:
+            failed += 1
+        await asyncio.sleep(0.05)
+    add_system_log("BROADCAST", f"Рассылка с фото: {sent}/{failed}", admin_id)
+    return {"success": True, "sent": sent, "failed": failed, "total": len(targets)}
+
+async def give_balance_to_all(currency: str, amount: float, admin_id: int | str | None = None) -> dict:
+    curr = (currency or "STARS").strip().lower()
+    if curr not in ("ton", "stars", "rub", "uah"):
+        return {"success": False, "error": "Неверная валюта (доступны: TON, STARS, RUB, UAH)"}
+    try:
+        amt = float(amount)
+    except (TypeError, ValueError):
+        return {"success": False, "error": "Некорректная сумма"}
+    if amt <= 0:
+        return {"success": False, "error": "Сумма должна быть больше нуля"}
+
+    targets = get_all_known_user_ids()
+    updated = 0
+    for uid in targets:
+        add_balance(uid, curr, amt)
+        updated += 1
+
+    add_system_log("GIVE_ALL", f"Раздача всем +{amt} {curr.upper()} ({updated} чел.)", admin_id)
+    return {"success": True, "updated": updated, "currency": curr.upper(), "amount": amt}
+
+# ============================================================
+# 3.1 КУРСЫ ВАЛЮТ (1 STAR = 1.4 RUB, АВТОКУРС TON И UAH)
+# ============================================================
+def calc_prices_from_stars(stars_amount: float) -> dict:
+    stars_val = int(round(stars_amount)) if float(stars_amount).is_integer() else round(float(stars_amount), 2)
+    rub_val = round(stars_val * 1.4, 2)
+    if float(rub_val).is_integer():
+        rub_val = int(rub_val)
+
+    ton_rub = float(rates_data.get("ton_to_rub") or 530.0)
+    uah_rub = float(rates_data.get("uah_to_rub") or 2.35)
+
+    ton_val = round(rub_val / max(1.0, ton_rub), 2)
+    uah_val = int(round(rub_val / max(0.1, uah_rub)))
+
+    return {
+        "STARS": stars_val,
+        "RUB": rub_val,
+        "TON": ton_val,
+        "UAH": uah_val,
+    }
+
+def calc_prices_from_rub(rub_amount: float) -> dict:
+    stars_val = max(1, int(round(float(rub_amount) / 1.4)))
+    return calc_prices_from_stars(stars_val)
+
+def convert_currency_to_stars(amount: float, currency: str) -> float:
+    curr = currency.upper()
+    if curr == "STARS":
+        return float(amount)
+    if curr == "RUB":
+        return float(amount) / 1.4
+    if curr == "TON":
+        ton_rub = float(rates_data.get("ton_to_rub") or 530.0)
+        return (float(amount) * ton_rub) / 1.4
+    if curr == "UAH":
+        uah_rub = float(rates_data.get("uah_to_rub") or 2.35)
+        return (float(amount) * uah_rub) / 1.4
+    return float(amount)
+
+async def update_live_exchange_rates():
+    try:
+        async with ClientSession() as session:
+            ton_usd = 5.4
+            async with session.get(
+                "https://api.coingecko.com/api/v3/simple/price?ids=the-open-network&vs_currencies=usd",
+                timeout=ClientTimeout(total=10),
+            ) as r1:
+                if r1.status == 200:
+                    d1 = await r1.json()
+                    ton_usd = float(d1.get("the-open-network", {}).get("usd") or ton_usd)
+
+            usd_rub, usd_uah = 98.0, 41.5
+            async with session.get("https://open.er-api.com/v6/latest/USD", timeout=ClientTimeout(total=10)) as r2:
+                if r2.status == 200:
+                    d2 = await r2.json()
+                    rates_map = d2.get("rates", {})
+                    if rates_map.get("RUB"):
+                        usd_rub = float(rates_map["RUB"])
+                    if rates_map.get("UAH"):
+                        usd_uah = float(rates_map["UAH"])
+
+            rates_data["star_to_rub"] = 1.4
+            rates_data["ton_to_rub"] = round(ton_usd * usd_rub, 2)
+            rates_data["uah_to_rub"] = round(usd_rub / max(1.0, usd_uah), 4)
+            rates_data["updated_at"] = datetime.now().isoformat()
+            save_json(FILES["rates"], rates_data)
+    except Exception:
+        pass
+
+async def rates_background_loop():
+    while True:
+        await update_live_exchange_rates()
+        await asyncio.sleep(1800)
+
+# ============================================================
 # 4. СТАРТОВЫЙ ПАК ОТЗЫВОВ
 # ============================================================
 def seed_initial_reviews():
