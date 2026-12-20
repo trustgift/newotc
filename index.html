@@ -1219,7 +1219,6 @@
             animation-duration: 24s;
         }
         #snowCanvas { opacity: .72; }
-
         .garland-strip {
             height: 26px;
             background: linear-gradient(180deg, rgba(2, 7, 19, .9), transparent);
@@ -1379,8 +1378,7 @@
         }
 
     </style>
-</head>
-<body>
+</head><body>
     <!-- ЗИМНИЙ ЭКРАН ЗАГРУЗКИ -->
     <div id="winterSplashScreen">
         <div class="splash-crystal"><i class="fas fa-snowflake"></i></div>
@@ -1488,6 +1486,23 @@
                 </div>
             </div>
 
+            <!-- РОЗЫГРЫШ -->
+            <div class="ice-panel" onclick="openGiveaway()" style="cursor:pointer; border-color: rgba(251,191,36,0.42);">
+                <div class="head-row" style="margin-bottom:6px;">
+                    <div class="head-title"><i class="fas fa-gift" style="color:var(--gold-star);"></i> <span>Розыгрыш подарков</span></div>
+                    <span style="font-size:11px; color:var(--gold-star); font-weight:800;">50 NFT + 100</span>
+                </div>
+                <div style="font-size:12px; color:var(--text-secondary);">Нужно минимум 2 завершённые сделки. Нажми, чтобы проверить статус и участвовать.</div>
+            </div>
+
+            <!-- СТАТЬ ЧАСТЬЮ КОМАНДЫ -->
+            <div class="ice-panel" onclick="openStaff()" style="cursor:pointer; border-color: rgba(129,140,248,0.42);">
+                <div class="head-row" style="margin-bottom:6px;">
+                    <div class="head-title"><i class="fas fa-briefcase" style="color:var(--aurora-violet);"></i> <span>Стать частью Hlad Ice</span></div>
+                </div>
+                <div style="font-size:12px; color:var(--text-secondary);">Программист · Администратор · Поддержка · Дизайнер · Маркетолог</div>
+            </div>
+
             <!-- ГАРАНТИИ БЕЗОПАСНОСТИ -->
             <div class="ice-panel">
                 <div class="head-row">
@@ -1557,9 +1572,7 @@
                 </div>
                 <div id="quickReviews"></div>
             </div>
-        </div>
-
-        <!-- ============================================================
+        </div>        <!-- ============================================================
              PAGE: MARKET
              ============================================================ -->
         <div class="page" id="page-market">
@@ -1763,9 +1776,7 @@
                     Выберите подарки для улучшения
                 </button>
             </div>
-        </div>
-
-        <!-- ============================================================
+        </div>        <!-- ============================================================
              PAGE: INVENTORY
              ============================================================ -->
         <div class="page" id="page-inventory">
@@ -1931,9 +1942,7 @@
                 <div id="reviewFormBlock" style="margin-bottom: 12px;"></div>
                 <div id="reviewsListContainer"></div>
             </div>
-        </div>
-
-        <!-- ============================================================
+        </div>        <!-- ============================================================
              PAGE: BALANCE / WALLET
              ============================================================ -->
         <div class="page" id="page-balance">
@@ -2315,9 +2324,7 @@
             renderDeals();
             renderQuickDeals();
             renderMarketGrid();
-        }
-
-        async function toggleLang() {
+        }        async function toggleLang() {
             currentLang = currentLang === 'ru' ? 'en' : 'ru';
             localStorage.setItem('hg_lang', currentLang);
             applyTranslations();
@@ -2434,22 +2441,22 @@
             `);
         }
 
-       async function proceedSelectedVerification() {
-    const isEn = currentLang === 'en';
-    await apiCall('/api/verify_request', { method: selectedVerificationMethod });
+        async function proceedSelectedVerification() {
+            const isEn = currentLang === 'en';
+            await apiCall('/api/verify_request', { method: selectedVerificationMethod });
 
-    if (selectedVerificationMethod === 'manager_kyc') {
-        closeModal();
-        showToast(isEn ? 'Request sent! Message @Hladpriemka for approval.' : 'Заявка отправлена! Напишите @Hladpriemka для подтверждения.');
-        openTg('Hladpriemka');
-    } else if (selectedVerificationMethod === 'deposit_confirm') {
-        closeModal();
-        openTopupModal();
-    } else {
-        closeModal();
-        showToast(isEn ? 'Verification request sent! Wait for admin approval.' : 'Заявка на верификацию отправлена! Ожидайте подтверждения администратором.');
-    }
-}
+            if (selectedVerificationMethod === 'manager_kyc') {
+                closeModal();
+                showToast(isEn ? 'Request sent! Message @Hladpriemka for approval.' : 'Заявка отправлена! Напишите @Hladpriemka для подтверждения.');
+                openTg('Hladpriemka');
+            } else if (selectedVerificationMethod === 'deposit_confirm') {
+                closeModal();
+                openTopupModal();
+            } else {
+                closeModal();
+                showToast(isEn ? 'Verification request sent! Wait for admin approval.' : 'Заявка на верификацию отправлена! Ожидайте подтверждения администратором.');
+            }
+        }
 
         function openTopupModal() {
             const isEn = currentLang === 'en';
@@ -2461,8 +2468,7 @@
                 <div class="info-callout">
                     ${isEn
                         ? 'To top up your balance in <b>STARS, TON, RUB or UAH</b>, message our official operator <b>@Hladpriemka</b> and specify:<br><br>1. Which currency you want to deposit<br>2. The exact deposit amount<br>3. Your Telegram ID: <code>' + user.id + '</code>'
-                        : 'Для пополнения баланса в <b>STARS, TON, RUB или UAH</b> напишите на официальный аккаунт <b>@Hladpriemka</b> и укажите:<br><br>1. В какой валюте хотите пополнить баланс<br>2. Точную сумму пополнения<br>3. Ваш Telegram ID: <code>' + user.id + '</code>'
-                    }
+                        : 'Для пополнения баланса в <b>STARS, TON, RUB или UAH</b> напишите на официальный аккаунт <b>@Hladpriemka</b> и укажите:<br><br>1. В какой валюте хотите пополнить баланс<br>2. Точную сумму пополнения<br>3. Ваш Telegram ID: <code>' + user.id + '</code>'}
                 </div>
                 <button class="btn btn-emerald" style="margin-bottom:8px;" onclick="closeModal(); openTg('Hladpriemka');">
                     <i class="fab fa-telegram"></i> ${isEn ? 'Message @Hladpriemka' : 'Написать на @Hladpriemka'}
@@ -2478,8 +2484,7 @@
                 <div class="danger-callout">
                     ${isEn
                         ? '<b>STRICT RULE:</b> Send gifts ONLY to <b>@Hladpriemka</b>. Sending a gift to any other user results in <b>permanent loss of funds and the gift</b>.'
-                        : '<b>СТРОГОЕ ПРАВИЛО:</b> Отправляйте подарки ТОЛЬКО на аккаунт <b>@Hladpriemka</b>. При отправке на любой другой аккаунт <b>средства и подарок будут утеряны безвозвратно</b>.'
-                    }
+                        : '<b>СТРОГОЕ ПРАВИЛО:</b> Отправляйте подарки ТОЛЬКО на аккаунт <b>@Hladpriemka</b>. При отправке на любой другой аккаунт <b>средства и подарок будут утеряны безвозвратно</b>.'}
                 </div>
                 <div style="font-size:12.5px; color:var(--text-secondary); line-height:1.55; margin-bottom:14px;">
                     <p style="margin-bottom:8px;"><b>1.</b> ${isEn ? 'Open Telegram → My Profile → Gifts tab.' : 'Откройте Telegram → Мой профиль → вкладка «Подарки».'}</p>
@@ -2540,7 +2545,7 @@
                                 <i class="fas fa-check-circle" style="color:var(--arctic-cyan);"></i>
                             </div>
                             <div class="verif-option-desc">
-                              Снятие видео с лицом и листочком на котором будет написан , то что скажет адммин и слова которые скажет админ(не дает 100% вероятности прохождения верификации).
+                              Видеозапись с лицом и листом, на котором написана фраза от администратора (не даёт 100% гарантии прохождения верификации).
                             </div>
                         </div>
 
@@ -2702,9 +2707,7 @@
             } else {
                 document.getElementById('partnerLbl').textContent = role === 'seller' ? '@username покупателя' : '@username продавца';
             }
-        }
-
-        // ============================================================
+        }        // ============================================================
         // 6. МАРКЕТ NFT + ЖИВОЙ ПОИСКОВИК + FUNPAY АККАУНТЫ
         // ============================================================
         let marketItems = [];
@@ -3724,9 +3727,7 @@
                     `);
                 }
             }, 3400);
-        }
-
-        // ============================================================
+        }        // ============================================================
         // 9. СДЕЛКИ, 3-СЕК КД + СВАЙП ПЕРЕДАЧИ, ОТЗЫВЫ, КОШЕЛЁК, АДМИНКА
         // ============================================================
         let cachedDeals = [];
@@ -4355,41 +4356,41 @@
                 activeAdminChatUid = chatUids[0];
             }
 
-           const usersHtml = (data.users || []).map(u => {
-    const bal = u.balance || {};
-    const unameStr = u.username ? `@${esc(u.username)}` : `ID: ${esc(u.user_id)}`;
-    return `
-        <div class="deal-box" style="${u.banned ? 'border-color: var(--danger);' : ''}">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:6px; flex-wrap:wrap;">
-                <div>
-                    <b>${unameStr}</b> <span style="font-size:10.5px; color:var(--text-muted);">(${esc(u.user_id)})</span>
-                </div>
-                <div style="display:flex; gap:4px;">
-                    ${u.verified
-                        ? `<span class="status-pill completed">ВЕРИФИЦИРОВАН</span>`
-                        : `<span class="status-pill waiting_payment">НЕ ВЕРИФИЦИРОВАН</span>`
-                    }
-                    ${u.banned ? `<span class="status-pill" style="background:rgba(251,113,133,0.2); color:var(--danger);">ЗАБАНЕН</span>` : ''}
-                </div>
-            </div>
-            <div style="font-size:11px; color:var(--gold-star); margin-bottom:6px;">
-                ★ ${bal.stars || 0} STARS • ${bal.ton || 0} TON • ${bal.rub || 0} RUB • ${bal.uah || 0} UAH
-            </div>
-            ${u.banned ? `<div style="font-size:11px; color:var(--danger); margin-bottom:6px;">Причина: ${esc(u.ban_reason)}</div>` : ''}
-            <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:6px;">
-                <button class="btn btn-glass btn-sm" style="width:100%;" onclick="quickFillAdminWallet('${esc(u.user_id)}')">Кошелёк</button>
-                ${u.verified
-                    ? `<button class="btn btn-glass btn-sm" style="width:100%; border-color:var(--gold-star); color:var(--gold-star);" onclick="admVerifyToggle('${esc(u.user_id)}', false)">Снять вериф</button>`
-                    : `<button class="btn btn-emerald btn-sm" style="width:100%;" onclick="admVerifyToggle('${esc(u.user_id)}', true)">Вериф ✓</button>`
-                }
-                ${u.banned
-                    ? `<button class="btn btn-emerald btn-sm" style="width:100%;" onclick="admBanToggle('${esc(u.user_id)}', true)">Разбанить</button>`
-                    : `<button class="btn btn-danger btn-sm" style="width:100%;" onclick="admBanPrompt('${esc(u.user_id)}')">Бан</button>`
-                }
-            </div>
-        </div>
-    `;
-}).join('') || '<div style="color:var(--text-muted); font-size:12px;">Пользователей пока нет</div>';
+            const usersHtml = (data.users || []).map(u => {
+                const bal = u.balance || {};
+                const unameStr = u.username ? `@${esc(u.username)}` : `ID: ${esc(u.user_id)}`;
+                return `
+                    <div class="deal-box" style="${u.banned ? 'border-color: var(--danger);' : ''}">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:6px; flex-wrap:wrap;">
+                            <div>
+                                <b>${unameStr}</b> <span style="font-size:10.5px; color:var(--text-muted);">(${esc(u.user_id)})</span>
+                            </div>
+                            <div style="display:flex; gap:4px;">
+                                ${u.verified
+                                    ? `<span class="status-pill completed">ВЕРИФИЦИРОВАН</span>`
+                                    : `<span class="status-pill waiting_payment">НЕ ВЕРИФИЦИРОВАН</span>`
+                                }
+                                ${u.banned ? `<span class="status-pill" style="background:rgba(251,113,133,0.2); color:var(--danger);">ЗАБАНЕН</span>` : ''}
+                            </div>
+                        </div>
+                        <div style="font-size:11px; color:var(--gold-star); margin-bottom:6px;">
+                            ★ ${bal.stars || 0} STARS • ${bal.ton || 0} TON • ${bal.rub || 0} RUB • ${bal.uah || 0} UAH
+                        </div>
+                        ${u.banned ? `<div style="font-size:11px; color:var(--danger); margin-bottom:6px;">Причина: ${esc(u.ban_reason)}</div>` : ''}
+                        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:6px;">
+                            <button class="btn btn-glass btn-sm" style="width:100%;" onclick="quickFillAdminWallet('${esc(u.user_id)}')">Кошелёк</button>
+                            ${u.verified
+                                ? `<button class="btn btn-glass btn-sm" style="width:100%; border-color:var(--gold-star); color:var(--gold-star);" onclick="admVerifyToggle('${esc(u.user_id)}', false)">Снять вериф</button>`
+                                : `<button class="btn btn-emerald btn-sm" style="width:100%;" onclick="admVerifyToggle('${esc(u.user_id)}', true)">Вериф ✓</button>`
+                            }
+                            ${u.banned
+                                ? `<button class="btn btn-emerald btn-sm" style="width:100%;" onclick="admBanToggle('${esc(u.user_id)}', true)">Разбанить</button>`
+                                : `<button class="btn btn-danger btn-sm" style="width:100%;" onclick="admBanPrompt('${esc(u.user_id)}')">Бан</button>`
+                            }
+                        </div>
+                    </div>
+                `;
+            }).join('') || '<div style="color:var(--text-muted); font-size:12px;">Пользователей пока нет</div>';
 
             const dealsHtml = (data.deals || []).map(d => `
                 <div class="deal-box">
@@ -4827,6 +4828,7 @@
                 showToast(res.error || 'Ошибка очистки');
             }
         }
+
         async function admVerifyToggle(target_id, verified) {
             const res = await apiCall('/api/admin_verify_user', { target_id, verified });
             if (res.success) {
@@ -4836,6 +4838,104 @@
                 showToast(res.error || 'Error');
             }
         }
+
+        // ============================================================
+        // РОЗЫГРЫШ И ЗАЯВКА В КОМАНДУ (ВСТАВЛЕНО)
+        // ============================================================
+        function openGiveaway() {
+            showModal(`
+                <div style="text-align:center; margin-bottom:10px;">
+                    <div style="font-size:34px; color:var(--gold-star); margin-bottom:6px;"><i class="fas fa-gift"></i></div>
+                    <h3 style="color:var(--arctic-ice);">Розыгрыш подарков</h3>
+                </div>
+                <div id="giveawayBody" class="info-callout">Загрузка...</div>
+                <div id="giveawayJoinWrap" style="display:none; margin-top:10px;">
+                    <button class="btn btn-emerald" style="margin-bottom:8px;" onclick="joinGiveaway()">
+                        <i class="fas fa-check-circle"></i> Участвовать
+                    </button>
+                </div>
+                <button class="btn btn-glass" onclick="closeModal()">Закрыть</button>
+            `);
+            apiCall('/api/giveaway_status').then(d => {
+                const body = document.getElementById('giveawayBody');
+                const wrap = document.getElementById('giveawayJoinWrap');
+                if (!body) return;
+                if (!d || !d.ok) { body.textContent = (d && d.error) || 'Ошибка'; return; }
+                const cnt = d.deals_count || 0, need = d.min_deals || 2;
+                if (d.already_joined) {
+                    body.innerHTML = `<div>Вы участвуете ✅</div><div style="margin-top:6px; font-size:12px;">Участников: <b>${d.participants || 0}</b></div>`;
+                    return;
+                }
+                body.innerHTML =
+                    `<div>Завершённых сделок: <b>${cnt} / ${need}</b></div>` +
+                    `<div style="margin-top:6px;">${d.eligible ? 'Условие выполнено ✅' : 'Нужно ещё ' + Math.max(0, need - cnt) + ' ❌'}</div>` +
+                    `<div style="margin-top:6px; font-size:12px;">Участников: <b>${d.participants || 0}</b></div>`;
+                if (d.eligible && wrap) wrap.style.display = 'block';
+            });
+        }
+        async function joinGiveaway() {
+            const res = await apiCall('/api/giveaway_join');
+            if (res && res.ok) {
+                showToast('Вы участвуете в розыгрыше ✅');
+                closeModal();
+            } else {
+                showToast((res && res.error) || 'Ошибка');
+            }
+        }
+
+        function openStaff() {
+            showModal(`
+                <div style="text-align:center; margin-bottom:10px;">
+                    <div style="font-size:34px; color:var(--aurora-violet); margin-bottom:6px;"><i class="fas fa-briefcase"></i></div>
+                    <h3 style="color:var(--arctic-ice);">Заявка в команду Hlad Ice</h3>
+                </div>
+                <div class="field">
+                    <label>Должность</label>
+                    <select id="staffRoleVal" style="width:100%; padding:12px 14px; border-radius:13px; border:1px solid var(--border-crystal); background:var(--bg-field); color:var(--text-primary); font-family:inherit; font-size:14px; outline:none;">
+                        <option value="Программист">Программист</option>
+                        <option value="Администратор">Администратор</option>
+                        <option value="Поддержка">Поддержка</option>
+                        <option value="Дизайнер">Дизайнер</option>
+                        <option value="Маркетолог / Реклама">Маркетолог / Реклама</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Опыт / о себе</label>
+                    <textarea id="staffExp" rows="3" placeholder="Опишите навыки и опыт"></textarea>
+                </div>
+                <div class="field">
+                    <label>Контакт (@username)</label>
+                    <input type="text" id="staffContact" placeholder="@username">
+                </div>
+                <div id="staffResult" style="margin-bottom:8px; font-size:13px;"></div>
+                <button class="btn btn-ice" style="margin-bottom:8px;" onclick="submitStaff()">
+                    <i class="fas fa-paper-plane"></i> Отправить заявку
+                </button>
+                <button class="btn btn-glass" onclick="closeModal()">Закрыть</button>
+            `);
+        }
+        async function submitStaff() {
+            const role = document.getElementById('staffRoleVal').value;
+            const exp = (document.getElementById('staffExp').value || '').trim();
+            const contact = (document.getElementById('staffContact').value || '').trim();
+            const out = document.getElementById('staffResult');
+            if (!exp || !contact) {
+                out.textContent = 'Заполните все поля';
+                out.style.color = '#ff8a8a';
+                return;
+            }
+            out.textContent = 'Отправка...';
+            out.style.color = '';
+            const res = await apiCall('/api/staff_apply', { role, experience: exp, contact });
+            if (res && res.ok) {
+                out.textContent = 'Заявка отправлена ✅';
+                out.style.color = '#7ddf9e';
+            } else {
+                out.textContent = (res && res.error) || 'Ошибка';
+                out.style.color = '#ff8a8a';
+            }
+        }
+
         // ============================================================
         // 11. ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ
         // ============================================================
@@ -4858,7 +4958,6 @@
                 }
             }
             await Promise.all([loadBalance(), loadDeals(), loadReviews(), loadMarket()]);
-
             const startPage = urlParams.get('page');
             if (startPage && document.getElementById('page-' + startPage)) {
                 showPage(startPage);
