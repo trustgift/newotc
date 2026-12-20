@@ -2812,7 +2812,7 @@ async def handle_web_request(request: web.Request):
             "min_deals": 2,
             "eligible": completed_cnt >= 2,
             "already_joined": already,
-            "participants": len(participants),
+           "participants": len(participants) + int(giveaway_data.get("fake_count", 0)),
         }, headers=headers)
 
     elif endpoint == "/api/giveaway_join":
@@ -2844,6 +2844,26 @@ async def handle_web_request(request: web.Request):
                                   "participants": len(participants)}, headers=headers)
 
     elif endpoint == "/api/staff_apply":
+            elif endpoint == "/api/admin_giveaway_set":
+        if not is_admin(user_id):
+            return web.json_response({"success": False, "error": "Admin required"}, headers=headers)
+        try:
+            new_count = int(data.get("fake_count") or 0)
+        except (TypeError, ValueError):
+            return web.json_response({"success": False, "error": "Некорректное число"}, headers=headers)
+        if new_count < 0:
+            return web.json_response({"success": False, "error": "Число не может быть отрицательным"}, headers=headers)
+        giveaway_data["fake_count"] = new_count
+        save_json(FILES["giveaway"], giveaway_data)
+        add_system_log("GIVEAWAY_FAKE", f"Фейковый счётчик участников = {new_count}", user_id)
+        real_cnt = len(giveaway_data.get("participants", []))
+        return web.json_response({
+            "success": True,
+            "fake_count": new_count,
+            "real_participants": real_cnt,
+            "total_display": new_count + real_cnt,
+        }, headers=headers)
+
         if not user_id:
             return web.json_response({"success": False, "ok": False, "error": "Требуется авторизация"}, headers=headers)
         role = (data.get("role") or "").strip()
@@ -4089,6 +4109,8 @@ async def handle_web_request(request: web.Request):
 
         return web.json_response({
             "success": True,
+            "giveaway_real": len(giveaway_data.get("participants", [])),
+            "giveaway_fake": int(giveaway_data.get("fake_count", 0)),
             "deals": list(reversed(list(deals.values())))[:50],
             "chats": chat_messages,
             "users_meta": users_meta,
