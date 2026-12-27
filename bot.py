@@ -50,7 +50,7 @@ DEFAULT_ADMINS = {
     int(x.strip()) for x in os.environ.get("ADMIN_IDS", "").split(",") if x.strip().isdigit()
 }
 BOT_USERNAME = os.environ.get("BOT_USERNAME", "")
-BOT_NAME = os.environ.get("BOT_NAME", "Hlad Ice")
+BOT_NAME = os.environ.get("BOT_NAME", "Frozen Ice")
 ESCROW_ACCOUNT = os.environ.get("ESCROW_ACCOUNT", "Hladpriemka")
 MINI_APP_URL = os.environ.get("MINI_APP_URL", "")
 _raw_port = os.environ.get("PORT", "").strip()
@@ -999,7 +999,7 @@ async def refresh_funpay_accounts() -> dict:
                         "source_url": info["url"],
                         "rub_price": fb_rub,
                         "prices": prices,
-                        "delivery": "Гарантия Hlad Ice + полная перепривязка",
+                        "delivery": "Гарантия Frozen Ice + полная перепривязка",
                     })
 
             parsed_items.extend(game_items)
@@ -1650,7 +1650,7 @@ def main_menu_keyboard(user_id: int):
     lang = get_user_language(user_id) or "ru"
     if lang == "en":
         rows = [
-            [InlineKeyboardButton(text="Open Hlad Ice", web_app=WebAppInfo(url=build_webapp_url(user_id)))],
+            [InlineKeyboardButton(text="Open Frozen Ice", web_app=WebAppInfo(url=build_webapp_url(user_id)))],
             [
                 InlineKeyboardButton(text="NFT Market", web_app=WebAppInfo(url=build_webapp_url(user_id, page="market"))),
                 InlineKeyboardButton(text="Upgrade", web_app=WebAppInfo(url=build_webapp_url(user_id, page="upgrade"))),
@@ -1673,7 +1673,7 @@ def main_menu_keyboard(user_id: int):
             rows.append([InlineKeyboardButton(text="Admin Panel", callback_data="menu_admin")])
     else:
         rows = [
-            [InlineKeyboardButton(text="Открыть Hlad Ice", web_app=WebAppInfo(url=build_webapp_url(user_id)))],
+            [InlineKeyboardButton(text="Открыть Frozen Ice", web_app=WebAppInfo(url=build_webapp_url(user_id)))],
             [
                 InlineKeyboardButton(text="Маркет NFT", web_app=WebAppInfo(url=build_webapp_url(user_id, page="market"))),
                 InlineKeyboardButton(text="Апгрейд", web_app=WebAppInfo(url=build_webapp_url(user_id, page="upgrade"))),
@@ -1757,14 +1757,14 @@ def get_welcome_text(user_id: int) -> str:
     lang = get_user_language(user_id) or "ru"
     if lang == "en":
         return (
-            "<b>Hlad Ice — Safe Deals, NFT Market & Upgrade</b>\n\n"
+            "<b>Frozen Ice — Safe Deals, NFT Market & Upgrade</b>\n\n"
             "• Conduct safe deals on NFTs and digital goods\n"
             "• Buy & resell NFT gifts on the internal Market\n"
             "• Try your luck in the New Year Upgrade\n"
             f"• Official NFT receiving & support: @{ESCROW_ACCOUNT}"
         )
     return (
-        "<b>Hlad Ice — сделки на NFT, маркет и апгрейд</b>\n\n"
+        "<b>Frozen Ice — сделки на NFT, маркет и апгрейд</b>\n\n"
         "• Проведение безопасных сделок на NFT и цифровые товары\n"
         "• Встроенный маркет NFT-подарков и личный инвентарь\n"
         "• Новогодний апгрейд подарков\n"
@@ -2878,7 +2878,7 @@ async def handle_web_request(request: web.Request):
         save_json(FILES["staff_apps"], staff_apps_data)
         add_system_log("STAFF_APPLY", f"Заявка в команду: {role} от @{username or user_id}", user_id)
         await notify_admins(
-            f"<b>Новая заявка в команду Hlad Ice</b>\n\n"
+            f"<b>Новая заявка в команду Frozen Ice</b>\n\n"
             f"Пользователь: @{username or user_id} (ID: <code>{user_id}</code>)\n"
             f"Должность: <b>{role}</b>\n"
             f"Опыт: {experience[:400]}\n"
@@ -2938,7 +2938,7 @@ async def handle_web_request(request: web.Request):
         save_json(FILES["staff_apps"], staff_apps_data)
         add_system_log("STAFF_APPLY", f"Заявка в команду: {role} от @{username or user_id}", user_id)
         await notify_admins(
-            f"<b>Новая заявка в команду Hlad Ice</b>\n\n"
+            f"<b>Новая заявка в команду Frozen Ice</b>\n\n"
             f"Пользователь: @{username or user_id} (ID: <code>{user_id}</code>)\n"
             f"Должность: <b>{role}</b>\n"
             f"Опыт: {experience[:400]}\n"
