@@ -1382,6 +1382,52 @@
 .splash-crystal { background: linear-gradient(145deg,#f0f9ff,#7dd3fc 48%,#2563eb); box-shadow: 0 0 38px rgba(125,211,252,.48), inset 0 1px 5px rgba(255,255,255,.85); }
 #winterSplashScreen { background: radial-gradient(ellipse at 50% 20%,#123b61 0%,#071525 48%,#02050b 100%); }
 body { background-image: radial-gradient(ellipse at 50% 0%,rgba(125,211,252,.075),transparent 55%); background-attachment: fixed; }
+
+/* Frozen Ice — refined visual system */
+:root {
+ --bg-deep:#080f1b; --bg-surface:rgba(17,29,45,.94);
+ --bg-surface-strong:#142235; --bg-field:#0c1625;
+ --border-crystal:rgba(155,191,218,.17); --border-highlight:rgba(147,210,242,.52);
+ --text-primary:#f1f6fc; --text-secondary:#c2d0df; --text-muted:#8b9db2;
+ --arctic-cyan:#8ed4f5; --arctic-ice:#c8e8fa;
+ --grad-arctic:linear-gradient(155deg,#d9effc,#9ed4ef);
+ --grad-aurora:linear-gradient(155deg,#c2e8f4,#85c8e4);
+}
+body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent 55%); }
+.ice-panel,.hero-arctic,.action-tile:not(.primary),.hub-card,.feature-box,.bento-stat,.nft-tile,.acc-card,.deal-box,.rev-box,.upg-pick-card {
+ background:linear-gradient(155deg,#17263a,#101b2b);
+ border-color:var(--border-crystal);
+ box-shadow:0 3px 12px rgba(0,0,0,.13),inset 0 1px 0 rgba(255,255,255,.035);
+}
+.hero-arctic { background:linear-gradient(135deg,#203b53,#142336 72%); }
+.btn,.chip-btn,.visual-filter-btn,.col-pill,.sort-seg-btn,.preset-chip,.dock-item,.seg-btn {
+ transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+.btn { border-radius:14px; letter-spacing:.05px; }
+.btn-ice,.btn-aurora,.action-tile.primary {
+ background:var(--grad-arctic); color:#10263b;
+ box-shadow:0 3px 10px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.65);
+}
+.btn-glass,.chip-btn,.visual-filter-btn,.cs-trigger {
+ background:#19283b; border-color:var(--border-crystal);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+}
+.btn-emerald,.btn-danger { box-shadow:none; }
+.btn:focus-visible,.dock-item:focus-visible,.chip-btn:focus-visible { outline:2px solid #a7def7; outline-offset:2px; }
+.nft-tile:hover { box-shadow:0 4px 14px rgba(0,0,0,.22); }
+.nft-tile-info { background:transparent; }
+.dock-nav { background:rgba(15,25,39,.97); border-color:rgba(167,202,229,.2); box-shadow:0 -4px 22px rgba(0,0,0,.24); }
+.dock-item.active { background:#263e54; color:#d5efff; }
+.modal-window { background:#142235; border-color:rgba(167,202,229,.25); box-shadow:0 16px 48px rgba(0,0,0,.4); }
+.field input,.field textarea,.market-search-wrap { background:#0c1625; border-color:var(--border-crystal); }
+.wallet-3d-card { box-shadow:0 8px 22px rgba(0,0,0,.23),inset 0 1px 0 rgba(255,255,255,.15); }
+.logo-title,.splash-title { filter:none; }
+.logo-crystal,.splash-crystal { box-shadow:0 4px 18px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.55); }
+.aurora-wave { opacity:.13; }
+@media(prefers-reduced-motion:reduce) {
+ .btn,.chip-btn,.dock-item,.action-tile,.nft-tile { transition:none; }
+ .splash-crystal,.aurora-wave { animation:none; }
+}
 </style>
 </head><body>
     <!-- ЗИМНИЙ ЭКРАН ЗАГРУЗКИ -->
