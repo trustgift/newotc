@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Hlad Ice — NFT Market, Upgrade & Escrow</title>
+    <title>Frozen Ice — NFT Market, Upgrade & Escrow</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1153,7 +1153,7 @@
         }
 
         /* =========================================================
-           HLAD ICE — NORTHERN LIGHTS PREMIUM WINTER REDESIGN
+           FROZEN ICE — NORTHERN LIGHTS PREMIUM WINTER REDESIGN
            Visual-only layer: preserves existing markup and behavior.
            ========================================================= */
         :root {
@@ -1377,12 +1377,17 @@
             }
         }
 
-    </style>
+    /* Frozen Ice — subtle frost accents */
+.logo-title,.splash-title { filter: drop-shadow(0 0 8px rgba(125,211,252,.32)); }
+.splash-crystal { background: linear-gradient(145deg,#f0f9ff,#7dd3fc 48%,#2563eb); box-shadow: 0 0 38px rgba(125,211,252,.48), inset 0 1px 5px rgba(255,255,255,.85); }
+#winterSplashScreen { background: radial-gradient(ellipse at 50% 20%,#123b61 0%,#071525 48%,#02050b 100%); }
+body { background-image: radial-gradient(ellipse at 50% 0%,rgba(125,211,252,.075),transparent 55%); background-attachment: fixed; }
+</style>
 </head><body>
     <!-- ЗИМНИЙ ЭКРАН ЗАГРУЗКИ -->
     <div id="winterSplashScreen">
         <div class="splash-crystal"><i class="fas fa-snowflake"></i></div>
-        <div class="splash-title">HLAD ICE</div>
+        <div class="splash-title">FROZEN ICE</div>
         <div class="splash-sub" id="splashSubText">Подготовка ледяного маркета и защиты сделок...</div>
         <div class="splash-bar-wrap"><div class="splash-bar-fill"></div></div>
     </div>
@@ -1392,8 +1397,8 @@
         <div class="ice-panel" style="max-width:420px; border-color: var(--danger);">
             <div style="font-size:44px; color:var(--danger); margin-bottom:12px;"><i class="fas fa-ban"></i></div>
             <h2 style="font-family:'Unbounded',sans-serif; font-size:18px; margin-bottom:8px;" data-i18n="ban_title">Аккаунт заблокирован</h2>
-            <p style="font-size:13px; color:var(--text-secondary); margin-bottom:14px;" id="bannedReasonText">Нарушение правил сервиса Hlad Ice</p>
-            <button class="btn btn-glass" onclick="openTg('Hladpriemka')" data-i18n="ban_support">Связаться с поддержкой @Hladpriemka</button>
+            <p style="font-size:13px; color:var(--text-secondary); margin-bottom:14px;" id="bannedReasonText">Нарушение правил сервиса Frozen Ice</p>
+            <button class="btn btn-glass" onclick="openTg('FrozenIceAccept')" data-i18n="ban_support">Связаться с поддержкой @FrozenIceAccept</button>
         </div>
     </div>
 
@@ -1419,7 +1424,7 @@
             <div class="logo-group">
                 <div class="logo-crystal"><i class="fas fa-snowflake"></i></div>
                 <div>
-                    <div class="logo-title">HLAD ICE</div>
+                    <div class="logo-title">FROZEN ICE</div>
                     <div class="logo-meta"><span class="pulse-online"></span> <span id="onlineCount">6420</span> <span data-i18n="online">онлайн</span></div>
                 </div>
             </div>
@@ -1498,7 +1503,7 @@
             <!-- СТАТЬ ЧАСТЬЮ КОМАНДЫ -->
             <div class="ice-panel" onclick="openStaff()" style="cursor:pointer; border-color: rgba(129,140,248,0.42);">
                 <div class="head-row" style="margin-bottom:6px;">
-                    <div class="head-title"><i class="fas fa-briefcase" style="color:var(--aurora-violet);"></i> <span>Стать частью Hlad Ice</span></div>
+                    <div class="head-title"><i class="fas fa-briefcase" style="color:var(--aurora-violet);"></i> <span>Стать частью Frozen Ice</span></div>
                 </div>
                 <div style="font-size:12px; color:var(--text-secondary);">Программист · Администратор · Поддержка · Дизайнер · Маркетолог</div>
             </div>
@@ -1928,7 +1933,7 @@
                         <div style="font-family:'Unbounded',sans-serif; font-size:19px; font-weight:800; color:var(--gold-star);" id="avgRatingText">4.9 ★</div>
                         <div style="font-size:11px; color:var(--text-secondary);" id="reviewsCountText">...</div>
                     </div>
-                    <div style="font-size:11px; color:var(--arctic-ice); font-weight:700;">@hladicebot</div>
+                    <div style="font-size:11px; color:var(--arctic-ice); font-weight:700;">@FrozenlceBot</div>
                 </div>
 
                 <div class="quick-col-strip" id="reviewCurrFilterStrip" style="margin-bottom: 12px;">
@@ -1948,7 +1953,7 @@
         <div class="page" id="page-balance">
             <div class="ice-panel">
                 <div class="head-row">
-                    <div class="head-title"><i class="fas fa-wallet"></i> <span data-i18n="wallet_title">Кошелёк Hlad Ice</span></div>
+                    <div class="head-title"><i class="fas fa-wallet"></i> <span data-i18n="wallet_title">Кошелёк Frozen Ice</span></div>
                     <button class="btn btn-emerald btn-sm" onclick="openTopupModal()">
                         <i class="fas fa-plus"></i> <span data-i18n="topup_btn">Пополнить</span>
                     </button>
@@ -2010,7 +2015,7 @@
         </div>
 
         <footer class="footer-bar">
-            <div>© 2026 Hlad Ice (@hladicebot) • <span class="privacy-btn" onclick="openPrivacyPolicy()" data-i18n="privacy_link">Политика конфиденциальности</span></div>
+            <div>© 2026 Frozen Ice (@FrozenlceBot) • <span class="privacy-btn" onclick="openPrivacyPolicy()" data-i18n="privacy_link">Политика конфиденциальности</span></div>
         </footer>
     </div>
 
@@ -2102,7 +2107,7 @@
         const CONFIG = {
             // API is hosted by the bot backend; the Mini App may be hosted on a different domain.
             API_BASE: 'https://bot-1795612426-1404-uhffhbafvbfb.bothost.tech',
-            BOT_USERNAME: 'hladicebot',
+            BOT_USERNAME: 'FrozenlceBot',
             ESCROW_ACCOUNT: 'Hladpriemka'
         };
 
@@ -2194,7 +2199,7 @@
                 hint_buyer: 'Вы создаёте сделку как <b>покупатель</b>. Ссылка придёт в бота — продавец должен зайти по ней, после чего откроется оплата.',
                 rev_page_title: 'Отзывы о сервисе',
                 rev_all_btn: 'Все',
-                wallet_title: 'Кошелёк Hlad Ice',
+                wallet_title: 'Кошелёк Frozen Ice',
                 topup_btn: 'Пополнить',
                 topup_btn_full: 'Пополнить',
                 withdraw_btn: 'Вывести',
@@ -2202,7 +2207,7 @@
                 chat_ph: 'Напишите сообщение...',
                 privacy_link: 'Политика конфиденциальности',
                 ban_title: 'Аккаунт заблокирован',
-                ban_support: 'Связаться с поддержкой @Hladpriemka',
+                ban_support: 'Связаться с поддержкой @FrozenIceAccept',
                 nav_home: 'Главная',
                 nav_market: 'Маркет',
                 nav_upgrade: 'Апгрейд',
@@ -2280,7 +2285,7 @@
                 hint_buyer: 'You are creating a deal as <b>Buyer</b>. Payment unlocks once the seller joins via the link.',
                 rev_page_title: 'Service Reviews',
                 rev_all_btn: 'All',
-                wallet_title: 'Hlad Ice Wallet',
+                wallet_title: 'Frozen Ice Wallet',
                 topup_btn: 'Top Up',
                 topup_btn_full: 'Top Up',
                 withdraw_btn: 'Withdraw',
@@ -2288,7 +2293,7 @@
                 chat_ph: 'Write a message...',
                 privacy_link: 'Privacy Policy',
                 ban_title: 'Account Banned',
-                ban_support: 'Contact Support @Hladpriemka',
+                ban_support: 'Contact Support @FrozenIceAccept',
                 nav_home: 'Home',
                 nav_market: 'Market',
                 nav_upgrade: 'Upgrade',
@@ -2463,7 +2468,7 @@
             showModal(`
                 <div style="text-align:center; margin-bottom:12px;">
                     <div style="font-size:36px; color:var(--emerald); margin-bottom:6px;"><i class="fas fa-circle-plus"></i></div>
-                    <h3>${isEn ? 'Top Up Wallet Balance' : 'Пополнение баланса Hlad Ice'}</h3>
+                    <h3>${isEn ? 'Top Up Wallet Balance' : 'Пополнение баланса Frozen Ice'}</h3>
                 </div>
                 <div class="info-callout">
                     ${isEn
@@ -2783,7 +2788,7 @@
                     <div class="acc-card">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
                             <span class="acc-game-tag"><i class="fas fa-gamepad"></i> ${esc(acc.game)}</span>
-                            <span style="font-size:10.5px; color:var(--emerald); font-weight:700;"><i class="fas fa-bolt"></i> ${esc(acc.delivery || 'Гарантия Hlad Ice')}</span>
+                            <span style="font-size:10.5px; color:var(--emerald); font-weight:700;"><i class="fas fa-bolt"></i> ${esc(acc.delivery || 'Гарантия Frozen Ice')}</span>
                         </div>
                         <div style="font-size:13px; font-weight:700; color:#fff; line-height:1.4; margin-bottom:10px;">
                             ${esc(acc.title)}
@@ -4667,14 +4672,14 @@
         }
 
         async function admBanPrompt(uid) {
-            const reason = prompt('Укажите причину блокировки аккаунта:', 'Нарушение правил сервиса Hlad Ice');
+            const reason = prompt('Укажите причину блокировки аккаунта:', 'Нарушение правил сервиса Frozen Ice');
             if (reason === null) return;
             await admBanToggle(uid, false, reason);
         }
 
         async function admBanFromForm(unban) {
             const target_id = document.getElementById('admTargetId')?.value;
-            const reason = document.getElementById('admBanReasonInput')?.value.trim() || 'Нарушение правил сервиса Hlad Ice';
+            const reason = document.getElementById('admBanReasonInput')?.value.trim() || 'Нарушение правил сервиса Frozen Ice';
             if (!target_id) { showToast('Укажите Telegram ID'); return; }
             await admBanToggle(target_id, unban, reason);
         }
@@ -4915,7 +4920,7 @@
             showModal(`
                 <div style="text-align:center; margin-bottom:10px;">
                     <div style="font-size:34px; color:var(--aurora-violet); margin-bottom:6px;"><i class="fas fa-briefcase"></i></div>
-                    <h3 style="color:var(--arctic-ice);">Заявка в команду Hlad Ice</h3>
+                    <h3 style="color:var(--arctic-ice);">Заявка в команду Frozen Ice</h3>
                 </div>
                 <div class="field">
                     <label>Должность</label>
