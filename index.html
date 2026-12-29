@@ -1466,6 +1466,120 @@ html.app-backgrounded .aurora-wave, html.app-backgrounded .led-lamp,
 html.app-backgrounded .wallet-3d-card, html.app-backgrounded .splash-crystal {
     animation-play-state:paused !important;
 }
+
+/* Frozen Ice motion — transform/opacity only, no mobile canvas animation or blur. */
+@keyframes iceReveal {
+    from { opacity:.55; transform:translateY(7px); }
+    to { opacity:1; transform:translateY(0); }
+}
+@keyframes iceDockTap {
+    0% { transform:scale(.88); }
+    65% { transform:scale(1.09); }
+    100% { transform:scale(1); }
+}
+@keyframes iceLogoArrival {
+    0% { opacity:.6; transform:rotate(-30deg) scale(.8); }
+    75% { opacity:1; transform:rotate(7deg) scale(1.08); }
+    100% { opacity:1; transform:rotate(0) scale(1); }
+}
+@keyframes iceModalOpen {
+    from { opacity:0; transform:translateY(10px) scale(.985); }
+    to { opacity:1; transform:translateY(0) scale(1); }
+}
+@keyframes iceCardShine {
+    0% { opacity:0; transform:translateX(0) skewX(-17deg); }
+    20% { opacity:.8; }
+    80% { opacity:.8; }
+    100% { opacity:0; transform:translateX(510%) skewX(-17deg); }
+}
+@keyframes iceLedTwinkle {
+    from { opacity:.62; }
+    to { opacity:1; }
+}
+@keyframes iceMobileSnow {
+    0% { opacity:0; transform:translate3d(0,0,0); }
+    12%, 82% { opacity:.7; }
+    100% { opacity:0; transform:translate3d(var(--snow-drift, 14px), calc(100vh + 36px), 0); }
+}
+/* Finite interactions work on desktop too, without adding constant animation loops. */
+#winterSplashScreen.hidden ~ .container .logo-crystal i {
+    animation:iceLogoArrival .55s cubic-bezier(.2,.8,.2,1) both;
+}
+.dock-item { transition:transform .15s ease, background-color .16s ease, color .16s ease; }
+.dock-item:active, .chip-btn:active, .cc-curr-btn:active { transform:scale(.96); }
+.cc-curr-btn { transition:transform .15s ease, background-color .16s ease, border-color .16s ease; }
+.dock-item.active i { animation:iceDockTap .3s ease-out; }
+.modal-overlay.active .modal-window { animation:iceModalOpen .23s cubic-bezier(.2,.8,.2,1); }
+.wallet-3d-card::after {
+    content:'';
+    position:absolute;
+    top:-24%; bottom:-24%; left:-42%; width:30%;
+    background:linear-gradient(90deg, transparent, rgba(225,249,255,.24), transparent);
+    transform:skewX(-17deg);
+    opacity:0;
+    pointer-events:none;
+}
+#page-balance.active .wallet-3d-card::after {
+    animation:iceCardShine .9s ease-out .12s;
+}
+.mobile-snow { display:none; }
+@media (max-width:700px), (pointer:coarse) {
+    /* Reveal only a few top-level elements; never animate an entire long scrolling page. */
+    #winterSplashScreen.hidden ~ .container .page.active > .ice-panel:nth-child(-n+3) {
+        animation:iceReveal .24s cubic-bezier(.2,.8,.2,1) backwards;
+    }
+    #winterSplashScreen.hidden ~ .container .page.active > .ice-panel:nth-child(2) { animation-delay:.035s; }
+    #winterSplashScreen.hidden ~ .container .page.active > .ice-panel:nth-child(3) { animation-delay:.07s; }
+    #page-market.active .market-grid .nft-tile:nth-child(-n+4) {
+        animation:iceReveal .22s ease-out backwards;
+    }
+    #page-market.active .market-grid .nft-tile:nth-child(2) { animation-delay:.025s; }
+    #page-market.active .market-grid .nft-tile:nth-child(3) { animation-delay:.05s; }
+    #page-market.active .market-grid .nft-tile:nth-child(4) { animation-delay:.075s; }
+
+    /* Restore a short splash motion, not an infinite 3D or blurred background effect. */
+    #winterSplashScreen:not(.boot-error):not(.hidden) .splash-crystal {
+        animation:splashFloat 1.8s ease-in-out 2 !important;
+    }
+    #winterSplashScreen.hidden ~ .garland-strip .led-lamp:nth-of-type(3n) {
+        animation:iceLedTwinkle 4.5s ease-in-out infinite alternate !important;
+    }
+    #winterSplashScreen.hidden ~ .garland-strip .led-lamp:nth-of-type(6n) { animation-delay:-1.7s !important; }
+
+    /* Six small cached shapes move independently, instead of redrawing the full-screen canvas. */
+    #winterSplashScreen.hidden ~ .mobile-snow {
+        display:block;
+        position:fixed; inset:0;
+        overflow:hidden; pointer-events:none; z-index:1;
+    }
+    .mobile-snowflake {
+        position:absolute; top:-12px;
+        left:var(--snow-x);
+        width:var(--snow-size, 3px); height:var(--snow-size, 3px);
+        border-radius:50%; background:#d6f1ff;
+        pointer-events:none; opacity:0;
+        animation:iceMobileSnow var(--snow-time, 16s) linear var(--snow-delay, 0s) infinite;
+    }
+}
+html.app-backgrounded .mobile-snowflake,
+html.app-backgrounded #winterSplashScreen.hidden ~ .garland-strip .led-lamp {
+    animation-play-state:paused !important;
+}
+/* Weak devices keep the one-shot UI motion but not the continuously moving accents. */
+html.app-low-motion #winterSplashScreen.hidden ~ .mobile-snow { display:none !important; }
+html.app-low-motion #winterSplashScreen.hidden ~ .garland-strip .led-lamp { animation:none !important; }
+@media (prefers-reduced-motion:reduce) {
+    .mobile-snow, #winterSplashScreen.hidden ~ .mobile-snow { display:none !important; }
+    #winterSplashScreen:not(.boot-error):not(.hidden) .splash-crystal,
+    #winterSplashScreen.hidden ~ .garland-strip .led-lamp:nth-of-type(3n),
+    #winterSplashScreen.hidden ~ .container .logo-crystal i,
+    #winterSplashScreen.hidden ~ .container .page.active > .ice-panel,
+    #page-market.active .market-grid .nft-tile,
+    #page-balance.active .wallet-3d-card::after,
+    .dock-item.active i, .modal-overlay.active .modal-window {
+        animation:none !important;
+    }
+}
 </style>
 </head><body>
     <!-- ЗИМНИЙ ЭКРАН ЗАГРУЗКИ -->
@@ -1513,6 +1627,14 @@ html.app-backgrounded .wallet-3d-card, html.app-backgrounded .splash-crystal {
     </div>
 
     <canvas id="snowCanvas"></canvas>
+    <div class="mobile-snow" aria-hidden="true">
+        <span class="mobile-snowflake" style="--snow-x:7%;--snow-size:3px;--snow-time:19s;--snow-delay:-9s;--snow-drift:17px;"></span>
+        <span class="mobile-snowflake" style="--snow-x:24%;--snow-size:2px;--snow-time:15s;--snow-delay:-2s;--snow-drift:-12px;"></span>
+        <span class="mobile-snowflake" style="--snow-x:39%;--snow-size:4px;--snow-time:22s;--snow-delay:-14s;--snow-drift:11px;"></span>
+        <span class="mobile-snowflake" style="--snow-x:58%;--snow-size:2px;--snow-time:17s;--snow-delay:-11s;--snow-drift:-16px;"></span>
+        <span class="mobile-snowflake" style="--snow-x:76%;--snow-size:3px;--snow-time:21s;--snow-delay:-5s;--snow-drift:13px;"></span>
+        <span class="mobile-snowflake" style="--snow-x:91%;--snow-size:2px;--snow-time:18s;--snow-delay:-16s;--snow-drift:-14px;"></span>
+    </div>
 
     <div class="container">
         <!-- HEADER -->
@@ -2147,6 +2269,19 @@ html.app-backgrounded .wallet-3d-card, html.app-backgrounded .splash-crystal {
         // Lightweight static snow on mobile; capped animation on desktop, suspended in background.
         const mobilePerformanceMode = window.matchMedia('(max-width:700px), (pointer:coarse)').matches;
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        // Only decorative effects consult these optional hardware hints; never affect app startup.
+        try {
+            const lowMotionDevice = mobilePerformanceMode && (
+                (navigator.deviceMemory > 0 && navigator.deviceMemory <= 2) ||
+                (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 2)
+            );
+            if (lowMotionDevice) document.documentElement.classList.add('app-low-motion');
+        } catch (e) { /* Hardware hints are optional. */ }
+        function syncVisualVisibility() {
+            document.documentElement.classList.toggle('app-backgrounded', document.hidden);
+        }
+        document.addEventListener('visibilitychange', syncVisualVisibility);
+        syncVisualVisibility();
         function initSnow() {
             const canvas = document.getElementById('snowCanvas');
             if (!canvas || reducedMotion) return;
@@ -2192,7 +2327,7 @@ html.app-backgrounded .wallet-3d-card, html.app-backgrounded .splash-crystal {
                 frameId = requestAnimationFrame(draw);
             }
             function updateVisibility() {
-                document.documentElement.classList.toggle('app-backgrounded', document.hidden);
+                syncVisualVisibility();
                 if (document.hidden && frameId) { cancelAnimationFrame(frameId); frameId = 0; }
                 if (!document.hidden && animate && !frameId) frameId = requestAnimationFrame(draw);
             }
