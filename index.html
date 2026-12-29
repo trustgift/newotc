@@ -2,11 +2,11 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Frozen Ice — NFT Market, Upgrade & Escrow</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script async id="telegramWebAppSdk" src="https://telegram.org/js/telegram-web-app.js" onerror="this.setAttribute('data-failed', '1')"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
+    <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
@@ -1428,6 +1428,44 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
  .btn,.chip-btn,.dock-item,.action-tile,.nft-tile { transition:none; }
  .splash-crystal,.aurora-wave { animation:none; }
 }
+
+/* Mobile performance: preserve the existing palette and layout, reduce compositing. */
+#winterSplashScreen.hidden { display:none; }
+#splashRetry { width:auto; min-width:155px; margin-top:16px; }
+.splash-sub { max-width:320px; text-align:center; line-height:1.55; }
+#winterSplashScreen.boot-error .splash-bar-wrap { display:none; }
+#winterSplashScreen.boot-error .splash-crystal { animation:none; }
+@supports (content-visibility:auto) {
+    .market-grid .nft-tile { content-visibility:auto; contain-intrinsic-size:auto 206px; }
+}
+@media (max-width:700px), (pointer:coarse) {
+    html { scroll-behavior:auto; }
+    body { background-attachment:scroll; padding-top:42px; padding-top:calc(42px + env(safe-area-inset-top)); padding-bottom:112px; padding-bottom:calc(112px + env(safe-area-inset-bottom)); }
+    .garland-strip { top:0; top:env(safe-area-inset-top); }
+    .aurora-wave { animation:none; filter:none; opacity:.13; }
+    .led-lamp, .splash-crystal, .wallet-3d-card { animation:none !important; }
+    .ice-panel, .header-bar, .nft-model-tag, .cs-menu, .dock-nav, .modal-overlay {
+        -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+    }
+    .nft-tile-art img, .icicle-crown { filter:none; }
+    .header-bar, .ice-panel, .dock-nav, .modal-window { box-shadow:0 4px 14px rgba(0,0,0,.24); }
+    .wallet-3d-card { transform:none !important; transform-style:flat; }
+    .card-3d-stage { perspective:none; }
+    .page.active { animation:none; }
+    .dock-nav { bottom:10px; bottom:calc(10px + env(safe-area-inset-bottom)); }
+    .modal-window { -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
+    @supports (height:100dvh) {
+        body { min-height:100dvh; }
+        .modal-window { max-height:calc(100dvh - 40px); }
+    }
+}
+@media (prefers-reduced-motion:reduce) {
+    #snowCanvas { display:none; }
+}
+html.app-backgrounded .aurora-wave, html.app-backgrounded .led-lamp,
+html.app-backgrounded .wallet-3d-card, html.app-backgrounded .splash-crystal {
+    animation-play-state:paused !important;
+}
 </style>
 </head><body>
     <!-- ЗИМНИЙ ЭКРАН ЗАГРУЗКИ -->
@@ -1436,7 +1474,19 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
         <div class="splash-title">FROZEN ICE</div>
         <div class="splash-sub" id="splashSubText">Подготовка ледяного маркета и защиты сделок...</div>
         <div class="splash-bar-wrap"><div class="splash-bar-fill"></div></div>
+        <button type="button" class="btn btn-ice" id="splashRetry" style="display:none;" onclick="window.location.reload()">Повторить загрузку</button>
     </div>
+    <script>
+        // Even a syntax/runtime error in the main script must leave a usable retry screen.
+        window.setTimeout(function () {
+            var splash = document.getElementById('winterSplashScreen');
+            if (splash && !splash.classList.contains('hidden') && !splash.hasAttribute('data-startup-managed')) {
+                splash.classList.add('boot-error');
+                document.getElementById('splashSubText').textContent = 'Не удалось запустить приложение. Обновите Telegram и попробуйте снова.';
+                document.getElementById('splashRetry').style.display = 'inline-flex';
+            }
+        }, 12000);
+    </script>
 
     <!-- ЭКРАН БЛОКИРОВКИ -->
     <div id="bannedOverlay">
@@ -2082,38 +2132,30 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
         // ============================================================
         // 0. ЗИМНИЙ ЭКРАН ЗАГРУЗКИ
         // ============================================================
-        window.addEventListener('load', () => {
-            setTimeout(() => {
-                document.getElementById('winterSplashScreen')?.classList.add('hidden');
-            }, 1350);
-        });
+        function hideSplash() {
+            document.getElementById('winterSplashScreen').classList.add('hidden');
+        }
+        function showStartupError(ru, en) {
+            const splash = document.getElementById('winterSplashScreen');
+            splash.classList.add('boot-error');
+            document.getElementById('splashSubText').textContent = currentLang === 'en' ? en : ru;
+            const retry = document.getElementById('splashRetry');
+            retry.textContent = currentLang === 'en' ? 'Try again' : 'Повторить загрузку';
+            retry.style.display = 'inline-flex';
+        }
 
-        // ============================================================
-        // 1. СНЕГОПАД И ДИНАМИЧЕСКИЙ ОНЛАЙН (3000 - 10000)
-        // ============================================================
-        (function initSnow() {
+        // Lightweight static snow on mobile; capped animation on desktop, suspended in background.
+        const mobilePerformanceMode = window.matchMedia('(max-width:700px), (pointer:coarse)').matches;
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        function initSnow() {
             const canvas = document.getElementById('snowCanvas');
-            const ctx = canvas.getContext('2d');
-            let width, height, flakes = [];
-
-            function resize() {
-                width = canvas.width = window.innerWidth;
-                height = canvas.height = window.innerHeight;
-            }
-            window.addEventListener('resize', resize);
-            resize();
-
-            for (let i = 0; i < 68; i++) {
-                flakes.push({
-                    x: Math.random() * width,
-                    y: Math.random() * height,
-                    r: Math.random() * 2.5 + 0.8,
-                    d: Math.random() * 0.8 + 0.3,
-                    drift: Math.random() * 0.6 - 0.3
-                });
-            }
-
-            function draw() {
+            if (!canvas || reducedMotion) return;
+            let ctx;
+            try { ctx = canvas.getContext('2d'); } catch (e) { return; }
+            if (!ctx) return;
+            let width = 0, height = 0, flakes = [], frameId = 0, lastDraw = 0, resizeTimer;
+            const animate = !mobilePerformanceMode;
+            function paint() {
                 ctx.clearRect(0, 0, width, height);
                 ctx.fillStyle = 'rgba(224, 242, 254, 0.82)';
                 ctx.beginPath();
@@ -2122,19 +2164,50 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
                     ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
                 }
                 ctx.fill();
-
-                for (const f of flakes) {
-                    f.y += f.d;
-                    f.x += f.drift + Math.sin(f.y * 0.012) * 0.3;
-                    if (f.y > height) { f.y = -5; f.x = Math.random() * width; }
-                    if (f.x > width) { f.x = 0; }
-                    if (f.x < 0) { f.x = width; }
-                }
-                requestAnimationFrame(draw);
             }
-            draw();
-        })();
+            function resize() {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+                flakes = [];
+                for (let i = 0; i < (animate ? 40 : 18); i++) {
+                    flakes.push({x:Math.random()*width, y:Math.random()*height,
+                        r:Math.random()*1.8+.7, d:Math.random()*.8+.3, drift:Math.random()*.6-.3});
+                }
+                paint();
+            }
+            function draw(now) {
+                frameId = 0;
+                if (document.hidden) return;
+                if (now - lastDraw >= 1000 / 30) {
+                    lastDraw = now;
+                    for (const f of flakes) {
+                        f.y += f.d * 2;
+                        f.x += f.drift + Math.sin(f.y * .012) * .3;
+                        if (f.y > height) { f.y = -5; f.x = Math.random() * width; }
+                        if (f.x > width) f.x = 0;
+                        if (f.x < 0) f.x = width;
+                    }
+                    paint();
+                }
+                frameId = requestAnimationFrame(draw);
+            }
+            function updateVisibility() {
+                document.documentElement.classList.toggle('app-backgrounded', document.hidden);
+                if (document.hidden && frameId) { cancelAnimationFrame(frameId); frameId = 0; }
+                if (!document.hidden && animate && !frameId) frameId = requestAnimationFrame(draw);
+            }
+            window.addEventListener('resize', function () {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(resize, 120);
+            }, {passive:true});
+            document.addEventListener('visibilitychange', updateVisibility);
+            resize();
+            updateVisibility();
+        }
 
+        // ============================================================
+        // 1. ДИНАМИЧЕСКИЙ ОНЛАЙН
+        // ============================================================
         (function initDynamicOnline() {
             let currentOnline = Math.floor(Math.random() * (8900 - 4200 + 1)) + 4200;
             const el = document.getElementById('onlineCount');
@@ -2157,19 +2230,42 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
             ESCROW_ACCOUNT: 'FrozenIceAccept '
         };
 
-        const tg = window.Telegram?.WebApp;
-        if (tg) { tg.ready(); tg.expand(); }
 
-        const tgUser = tg?.initDataUnsafe?.user || {};
+        let tg = null;
         const user = {
             // No privileged/demo ID fallback: the backend authenticates the signed initData.
-            id: tgUser.id || null,
-            username: tgUser.username || '',
-            full_name: [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ')
+            id: null, username: '', full_name: ''
         };
-
+        function getSavedPreference(key) {
+            try { return window.localStorage.getItem(key); } catch (e) { return null; }
+        }
+        function setSavedPreference(key, value) {
+            try { window.localStorage.setItem(key, value); } catch (e) { /* unavailable in some WebViews */ }
+        }
+        function waitForTelegramSdk() {
+            return new Promise(resolve => {
+                const deadline = Date.now() + 8000;
+                const sdk = document.getElementById('telegramWebAppSdk');
+                function check() {
+                    const app = window.Telegram && window.Telegram.WebApp;
+                    if (app) return resolve(app);
+                    if (Date.now() >= deadline || (sdk && sdk.getAttribute('data-failed'))) return resolve(null);
+                    setTimeout(check, 100);
+                }
+                check();
+            });
+        }
+        function initializeTelegram() {
+            const tgUser = (tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
+            user.id = tgUser.id || null;
+            user.username = tgUser.username || '';
+            user.full_name = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ');
+            // A nonessential native bridge call must never prevent startup.
+            try { if (typeof tg.ready === 'function') tg.ready(); } catch (e) {}
+            try { if (typeof tg.expand === 'function') tg.expand(); } catch (e) {}
+        }
         const urlParams = new URLSearchParams(window.location.search);
-        let currentLang = urlParams.get('lang') || localStorage.getItem('hg_lang') || 'ru';
+        let currentLang = urlParams.get('lang') || getSavedPreference('hg_lang') || 'ru';
         if (!['ru', 'en'].includes(currentLang)) currentLang = 'ru';
         let creatorRole = urlParams.get('role') === 'buyer' ? 'buyer' : 'seller';
 
@@ -2377,7 +2473,7 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
             renderMarketGrid();
         }        async function toggleLang() {
             currentLang = currentLang === 'ru' ? 'en' : 'ru';
-            localStorage.setItem('hg_lang', currentLang);
+            setSavedPreference('hg_lang', currentLang);
             applyTranslations();
             await apiCall('/api/set_language', { lang: currentLang });
         }
@@ -2385,12 +2481,12 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
         // ============================================================
         // 3. ВЕРИФИКАЦИЯ ПОСЛЕ 2 СДЕЛОК, ПОЛИТИКА, ПОПОЛНЕНИЕ И ГАЙД
         // ============================================================
-        let selectedVerificationMethod = localStorage.getItem('hg_verif_method') || 'manager_kyc';
+        let selectedVerificationMethod = getSavedPreference('hg_verif_method') || 'manager_kyc';
         let isUserVerified = false;
 
         function selectVerificationMethod(methodId) {
             selectedVerificationMethod = methodId;
-            localStorage.setItem('hg_verif_method', methodId);
+            setSavedPreference('hg_verif_method', methodId);
             document.querySelectorAll('.verif-option-card').forEach(el => {
                 el.classList.toggle('selected', el.getAttribute('data-vmethod') === methodId);
             });
@@ -2652,20 +2748,32 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
             }
         }
 
+        const timedReadEndpoints = new Set(['/api/init', '/api/balance', '/api/deals', '/api/reviews', '/api/market']);
         async function apiCall(endpoint, payload = {}) {
+            let timer;
+            const timedRead = timedReadEndpoints.has(endpoint);
+            const controller = timedRead && typeof AbortController !== 'undefined' ? new AbortController() : null;
             try {
-                const res = await fetch(CONFIG.API_BASE + endpoint, {
+                const options = {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        init_data: tg?.initData || '',
+                        init_data: (tg && tg.initData) || '',
                         user_id: user.id,
                         username: user.username,
                         full_name: user.full_name,
                         ...payload
                     })
-                });
-                const json = await res.json();
+                };
+                if (controller) options.signal = controller.signal;
+                const request = fetch(CONFIG.API_BASE + endpoint, options).then(res => res.json());
+                const json = timedRead ? await Promise.race([request, new Promise((resolve, reject) => {
+                    timer = setTimeout(() => {
+                        reject(new Error('Read request timed out'));
+                        if (controller) controller.abort();
+                    }, 12000);
+                })]) : await request;
+                if (!json || typeof json !== 'object') return { success: false, error: 'Connection error' };
                 if (json && json.banned) {
                     document.getElementById('bannedReasonText').textContent = (currentLang === 'en' ? 'Reason: ' : 'Причина: ') + (json.ban_reason || 'Нарушение правил сервиса');
                     document.getElementById('bannedOverlay').style.display = 'flex';
@@ -2676,6 +2784,8 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
                 return json;
             } catch (e) {
                 return { success: false, error: 'Connection error' };
+            } finally {
+                clearTimeout(timer);
             }
         }
 
@@ -2686,6 +2796,11 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
             el.textContent = text;
             document.body.appendChild(el);
             setTimeout(() => el.remove(), 3500);
+        }
+
+        function getFieldValue(id) {
+            const el = document.getElementById(id);
+            return el ? el.value : undefined;
         }
 
         function esc(str) {
@@ -2722,11 +2837,13 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
         // ============================================================
         let chatPollTimer = null;
 
-        function showPage(page) {
+        function showPage(page, initialNavigation = false) {
             document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
             document.querySelectorAll('.dock-item').forEach(b => b.classList.remove('active'));
-            document.getElementById('page-' + page)?.classList.add('active');
-            document.querySelector(`.dock-item[data-page="${page}"]`)?.classList.add('active');
+            const targetPage = document.getElementById('page-' + page);
+            if (targetPage) targetPage.classList.add('active');
+            const targetDockItem = document.querySelector(`.dock-item[data-page="${page}"]`);
+            if (targetDockItem) targetDockItem.classList.add('active');
 
             if (chatPollTimer) { clearInterval(chatPollTimer); chatPollTimer = null; }
 
@@ -2735,7 +2852,7 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
             if (page === 'inventory') loadInventory();
             if (page === 'deals') loadDeals();
             if (page === 'reviews') loadReviews();
-            if (page === 'balance') loadBalance();
+            if (page === 'balance' && !initialNavigation) loadBalance();
             if (page === 'support') {
                 loadUserChat();
                 chatPollTimer = setInterval(loadUserChat, 3500);
@@ -2762,12 +2879,15 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
         // 6. МАРКЕТ NFT + ЖИВОЙ ПОИСКОВИК + FUNPAY АККАУНТЫ
         // ============================================================
         let marketItems = [];
+        let marketLoaded = false;
+        let marketLoadFailed = false;
         let marketCollectionsList = [];
         let marketModelsList = [];
         let selectedFilterCollections = [];
         let selectedFilterModels = [];
         let activeMarketSort = 'newest';
         let marketSearchQuery = '';
+        let marketSearchTimer = null;
         let isMarketActionBusy = false;
 
         let funpayAccounts = [];
@@ -2786,9 +2906,10 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
         function onMarketSearchInput() {
             const inp = document.getElementById('marketSearchInput');
             const clr = document.getElementById('marketSearchClearBtn');
-            marketSearchQuery = (inp?.value || '').trim().toLowerCase();
+            marketSearchQuery = ((inp && inp.value) || '').trim().toLowerCase();
             if (clr) clr.style.display = marketSearchQuery ? 'block' : 'none';
-            renderMarketGrid();
+            clearTimeout(marketSearchTimer);
+            marketSearchTimer = setTimeout(renderMarketGrid, 120);
         }
 
         function clearMarketSearch() {
@@ -2817,7 +2938,7 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
         function renderFunpayList() {
             const box = document.getElementById('funpayAccountsContainer');
             if (!box) return;
-            const q = (document.getElementById('funpaySearchInput')?.value || '').trim().toLowerCase();
+            const q = (getFieldValue('funpaySearchInput') || '').trim().toLowerCase();
             const list = funpayAccounts.filter(item => {
                 if (!q) return true;
                 return (item.title || '').toLowerCase().includes(q) || (item.game || '').toLowerCase().includes(q);
@@ -2895,7 +3016,8 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
             activeMarketSort = 'newest';
             clearMarketSearch();
             document.querySelectorAll('.sort-segmented .sort-seg-btn').forEach(p => p.classList.remove('active'));
-            document.getElementById('sort-newest')?.classList.add('active');
+            const newestSort = document.getElementById('sort-newest');
+            if (newestSort) newestSort.classList.add('active');
             loadMarket();
         }
 
@@ -2926,6 +3048,8 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
                 sort: activeMarketSort
             });
             if (res.success) {
+                marketLoaded = true;
+                marketLoadFailed = false;
                 const seenKeys = new Set();
                 marketItems = (res.items || []).filter(item => {
                     const key = String(item.inv_id || item.id);
@@ -2970,6 +3094,9 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
 
                 renderQuickCollectionStrip();
                 renderMarketGrid();
+            } else if (!marketLoaded) {
+                marketLoadFailed = true;
+                renderMarketGrid();
             }
         }
 
@@ -2984,7 +3111,7 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
                 const isAct = selectedFilterCollections.includes(c.name) ? 'active' : '';
                 return `
                     <button type="button" class="col-pill ${isAct}" onclick="toggleQuickCollection('${esc(c.name)}')">
-                        <img src="${esc(c.image)}" onerror="this.style.display='none'">
+                        <img loading="lazy" decoding="async" src="${esc(c.image)}" onerror="this.style.display='none'">
                         <span>${esc(c.name)}</span>
                     </button>
                 `;
@@ -3001,7 +3128,7 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
                 const isChecked = selectedFilterCollections.includes(c.name);
                 return `
                     <div class="vo-card ${isChecked ? 'checked' : ''}" onclick="toggleCollectionCard(this, '${esc(c.name)}')">
-                        <img src="${esc(c.image)}" onerror="this.style.display='none'">
+                        <img loading="lazy" decoding="async" src="${esc(c.image)}" onerror="this.style.display='none'">
                         <div class="vo-card-info">
                             <b>${esc(c.name)}</b>
                             <small>${c.count}</small>
@@ -3041,7 +3168,7 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
                 const isChecked = selectedFilterModels.includes(m.name);
                 return `
                     <div class="vo-card ${isChecked ? 'checked' : ''}" onclick="toggleModelFilterCard(this, '${esc(m.name)}')">
-                        <img src="${esc(m.image)}" onerror="this.style.display='none'">
+                        <img loading="lazy" decoding="async" src="${esc(m.image)}" onerror="this.style.display='none'">
                         <div class="vo-card-info">
                             <b>${esc(m.name)}</b>
                             <small>${esc(m.collection)} • ${m.count}</small>
@@ -3078,6 +3205,12 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
         function renderMarketGrid() {
             const grid = document.getElementById('marketGrid');
             if (!grid) return;
+            if (!marketLoaded) {
+                grid.innerHTML = marketLoadFailed
+                    ? `<div style="grid-column:1/-1;text-align:center;padding:24px;color:var(--text-secondary);">${currentLang === 'en' ? 'Could not load market.' : 'Не удалось загрузить маркет.'}<button type="button" class="btn btn-glass btn-sm" onclick="marketLoadFailed=false; renderMarketGrid(); loadMarket()" style="margin-top:10px;">${currentLang === 'en' ? 'Try again' : 'Повторить'}</button></div>`
+                    : `<div style="grid-column:1/-1;text-align:center;padding:24px;color:var(--text-muted);">${currentLang === 'en' ? 'Loading gifts...' : 'Загрузка подарков...'}</div>`;
+                return;
+            }
 
             const filtered = marketItems.filter(it => {
                 if (!marketSearchQuery) return true;
@@ -3103,7 +3236,7 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
                         <div class="nft-tile-art">
                             ${isOwn ? `<span class="nft-owner-badge">${currentLang === 'en' ? 'Your lot' : 'Ваш лот'}</span>` : ''}
                             <span class="nft-num-badge">#${esc(String(item.number))}</span>
-                            <img src="${esc(item.image_url)}" alt="${esc(item.name)}" onerror="this.src='${fallbackImg}'">
+                            <img loading="lazy" decoding="async" src="${esc(item.image_url)}" alt="${esc(item.name)}" onerror="this.onerror=null;this.src='${fallbackImg}'">
                             <div class="nft-model-tag">${esc(item.model || 'Original')}</div>
                         </div>
                         <div class="nft-tile-info">
@@ -3149,7 +3282,7 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
 
             showModal(`
                 <div style="text-align:center; margin-bottom:12px;">
-                    <img src="${esc(item.image_url)}" onerror="this.src='${fallbackImg}'" style="width:116px; height:116px; object-fit:contain; border-radius:18px; margin-bottom:8px; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.6));">
+                    <img decoding="async" src="${esc(item.image_url)}" onerror="this.onerror=null;this.src='${fallbackImg}'" style="width:116px; height:116px; object-fit:contain; border-radius:18px; margin-bottom:8px; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.6));">
                     <h3 style="font-size:18px;">${esc(item.name)} <span style="color:var(--arctic-cyan);">#${esc(String(item.number))}</span></h3>
                     <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;">
                         ${isEn ? 'Model' : 'Модель'}: <b>${esc(item.model)}</b> • ${isEn ? 'Backdrop' : 'Фон'}: <b>${esc(item.backdrop)}</b>
@@ -3263,7 +3396,7 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
                 return `
                     <div class="deal-box">
                         <div style="display:flex; gap:12px; align-items:center; margin-bottom:10px;">
-                            <img src="${esc(it.image_url)}" onerror="this.src='${fallbackImg}'" style="width:62px; height:62px; object-fit:contain; border-radius:12px; background:rgba(56,189,248,0.1); padding:4px;">
+                            <img loading="lazy" decoding="async" src="${esc(it.image_url)}" onerror="this.onerror=null;this.src='${fallbackImg}'" style="width:62px; height:62px; object-fit:contain; border-radius:12px; background:rgba(56,189,248,0.1); padding:4px;">
                             <div style="flex:1;">
                                 <div style="font-weight:800; font-size:14px;">
                                     ${esc(it.name)} <span style="color:var(--arctic-cyan);">#${esc(String(it.number))}</span>
@@ -3285,7 +3418,7 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
                   + userListedItems.map(m => `
                     <div class="deal-box" style="border-color: var(--border-highlight);">
                         <div style="display:flex; gap:12px; align-items:center; margin-bottom:10px;">
-                            <img src="${esc(m.image_url)}" style="width:54px; height:54px; object-fit:contain; border-radius:12px; background:rgba(56,189,248,0.1); padding:4px;">
+                            <img loading="lazy" decoding="async" src="${esc(m.image_url)}" style="width:54px; height:54px; object-fit:contain; border-radius:12px; background:rgba(56,189,248,0.1); padding:4px;">
                             <div style="flex:1;">
                                 <div style="font-weight:800; font-size:13.5px;">${esc(m.name)} #${esc(String(m.number))} <span class="status-pill paid">${isEn ? 'For Sale' : 'На продаже'}</span></div>
                                 <div style="font-size:12px; color:var(--gold-star); font-weight:700;">★ ${m.stars_price} STARS</div>
@@ -3438,7 +3571,7 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
             }
             slot.classList.remove('target-empty');
             slot.classList.add('filled');
-            const st = selectedTargetNft.stars_price || selectedTargetNft.prices?.STARS || 100;
+            const st = selectedTargetNft.stars_price || (selectedTargetNft.prices && selectedTargetNft.prices.STARS) || 100;
             slot.innerHTML = `
                 <img src="${esc(selectedTargetNft.image_url)}">
                 <div class="upg-pick-title" style="color:var(--arctic-ice);">${esc(selectedTargetNft.name)} #${esc(String(selectedTargetNft.number))}</div>
@@ -3451,7 +3584,7 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
             const minTargetStars = stakeStars / 0.75;
             const maxTargetStars = stakeStars / 0.05;
             return marketItems.filter(it => {
-                const st = parseFloat(it.stars_price || it.prices?.STARS || 0);
+                const st = parseFloat(it.stars_price || (it.prices && it.prices.STARS) || 0);
                 return st >= minTargetStars && st <= maxTargetStars;
             });
         }
@@ -3474,10 +3607,10 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
 
             const ideal50Stars = stakeStars * 2.0;
             let best = eligible[0];
-            let bestDiff = Math.abs(parseFloat(best.stars_price || best.prices?.STARS || 0) - ideal50Stars);
+            let bestDiff = Math.abs(parseFloat(best.stars_price || (best.prices && best.prices.STARS) || 0) - ideal50Stars);
 
             for (const it of eligible) {
-                const st = parseFloat(it.stars_price || it.prices?.STARS || 0);
+                const st = parseFloat(it.stars_price || (it.prices && it.prices.STARS) || 0);
                 const diff = Math.abs(st - ideal50Stars);
                 if (diff < bestDiff) {
                     bestDiff = diff;
@@ -3503,7 +3636,7 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
             const list = userInventory.map(it => `
                 <div class="model-check-item" onclick="pickStakeNft('${it.inv_id}')">
                     <div style="display:flex; align-items:center; gap:10px;">
-                        <img src="${esc(it.image_url)}" style="width:38px; height:38px; object-fit:contain;">
+                        <img loading="lazy" decoding="async" src="${esc(it.image_url)}" style="width:38px; height:38px; object-fit:contain;">
                         <div>
                             <div style="font-size:13px; font-weight:700;">${esc(it.name)} #${esc(String(it.number))}</div>
                             <div style="font-size:11px; color:var(--gold-star);">★ ${it.stars_price} STARS</div>
@@ -3537,12 +3670,12 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
             }
 
             const list = eligible.slice(0, 60).map(it => {
-                const st = parseFloat(it.stars_price || it.prices?.STARS || 100);
+                const st = parseFloat(it.stars_price || (it.prices && it.prices.STARS) || 100);
                 const ch = ((stakeStars / st) * 100).toFixed(1);
                 return `
                     <div class="model-check-item" onclick="pickTargetNft('${it.id}')">
                         <div style="display:flex; align-items:center; gap:10px;">
-                            <img src="${esc(it.image_url)}" style="width:38px; height:38px; object-fit:contain;">
+                            <img loading="lazy" decoding="async" src="${esc(it.image_url)}" style="width:38px; height:38px; object-fit:contain;">
                             <div>
                                 <div style="font-size:13px; font-weight:700;">${esc(it.name)} #${esc(String(it.number))}</div>
                                 <div style="font-size:11px; color:var(--emerald);">★ ${st} STARS • ${ch}%</div>
@@ -3585,10 +3718,10 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
             const idealTargetStars = stakeStars / (desiredChance / 100.0);
 
             let bestItem = eligible[0];
-            let bestDiff = Math.abs(parseFloat(bestItem.stars_price || bestItem.prices?.STARS || 100) - idealTargetStars);
+            let bestDiff = Math.abs(parseFloat(bestItem.stars_price || (bestItem.prices && bestItem.prices.STARS) || 100) - idealTargetStars);
 
             for (const it of eligible) {
-                const st = parseFloat(it.stars_price || it.prices?.STARS || 100);
+                const st = parseFloat(it.stars_price || (it.prices && it.prices.STARS) || 100);
                 const diff = Math.abs(st - idealTargetStars);
                 if (diff < bestDiff) {
                     bestDiff = diff;
@@ -3660,7 +3793,7 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
                 return 0;
             }
 
-            const targetStars = parseFloat(selectedTargetNft.stars_price || selectedTargetNft.prices?.STARS || 100);
+            const targetStars = parseFloat(selectedTargetNft.stars_price || (selectedTargetNft.prices && selectedTargetNft.prices.STARS) || 100);
             if (stakeStars <= 0) {
                 updateWheelVisuals(0);
                 hint.style.color = 'var(--arctic-ice)';
@@ -3793,7 +3926,8 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
         let isUserAdmin = false;
         let selectedCardCurr = 'stars';
 
-        document.getElementById('dealForm')?.addEventListener('submit', async (e) => {
+        const dealFormEl = document.getElementById('dealForm');
+        if (dealFormEl) dealFormEl.addEventListener('submit', async (e) => {
             e.preventDefault();
             const category = document.getElementById('catValue').value;
             const product = document.getElementById('prodInput').value.trim();
@@ -4119,8 +4253,8 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
             if (res.success) {
                 cachedReviews = res.reviews || [];
                 canUserReview = Boolean(res.can_review || userCompletedDealsCount >= 1 || isUserAdmin);
-                totalReviewsGlobal = res.total_count ?? cachedReviews.length;
-                avgRatingGlobal = res.avg_rating ?? 4.9;
+                totalReviewsGlobal = res.total_count != null ? res.total_count : cachedReviews.length;
+                avgRatingGlobal = res.avg_rating != null ? res.avg_rating : 4.9;
                 renderReviewsUI();
             }
         }
@@ -4245,8 +4379,8 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
         }
 
         async function submitUserReview() {
-            const text = document.getElementById('newReviewText')?.value.trim();
-            const amount = parseFloat(document.getElementById('newReviewAmt')?.value || 0);
+            const text = (getFieldValue('newReviewText') || '').trim();
+            const amount = parseFloat(getFieldValue('newReviewAmt') || 0);
 
             if (!text) {
                 showToast(currentLang === 'en' ? 'Enter review text' : 'Напишите текст отзыва');
@@ -4291,7 +4425,9 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
                 const topBal = document.getElementById('topBalance');
                 if (topBal) topBal.textContent = `${walletBalances.stars || 0} STARS`;
                 selectCardCurrency(selectedCardCurr);
+                return true;
             }
+            return false;
         }
 
         function selectCardCurrency(curr) {
@@ -4312,7 +4448,7 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
             if (!meta) return;
             const card = document.getElementById('wallet3dCard');
             if (card) card.className = `wallet-3d-card ${meta.theme}`;
-            ['stars', 'ton', 'rub', 'uah'].forEach(c => document.getElementById('pill-' + c)?.classList.toggle('active', c === curr));
+            ['stars', 'ton', 'rub', 'uah'].forEach(c => { const pill = document.getElementById('pill-' + c); if (pill) pill.classList.toggle('active', c === curr); });
             if (document.getElementById('cardNetworkBadge')) document.getElementById('cardNetworkBadge').textContent = meta.badge;
             if (document.getElementById('cardWalletTitle')) document.getElementById('cardWalletTitle').textContent = meta.title;
             if (document.getElementById('cardMainBalance')) document.getElementById('cardMainBalance').textContent = `${walletBalances[curr] || 0} ${curr.toUpperCase()}`;
@@ -4325,7 +4461,7 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
         (function init3DCardTilt() {
             const stage = document.getElementById('card3dStage');
             const card = document.getElementById('wallet3dCard');
-            if (!stage || !card) return;
+            if (!stage || !card || mobilePerformanceMode || reducedMotion) return;
             function handleMove(clientX, clientY) {
                 const rect = stage.getBoundingClientRect();
                 const x = (clientX - rect.left) / rect.width - 0.5;
@@ -4339,8 +4475,7 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
             }
             stage.addEventListener('mousemove', (e) => handleMove(e.clientX, e.clientY));
             stage.addEventListener('mouseleave', resetTilt);
-            stage.addEventListener('touchmove', (e) => { if (e.touches[0]) handleMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-            stage.addEventListener('touchend', resetTilt);
+            // No touchmove-driven 3D transforms: the page can scroll normally.
         })();
 
         async function handleWithdrawClick() {
@@ -4700,11 +4835,12 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
             document.querySelectorAll('.adm-tab').forEach(t => t.classList.remove('active'));
             document.querySelectorAll('.adm-pane').forEach(p => p.classList.remove('active'));
             btn.classList.add('active');
-            document.getElementById(paneId)?.classList.add('active');
+            const pane = document.getElementById(paneId);
+            if (pane) pane.classList.add('active');
         }
 
         function filterAdminUsers() {
-            const q = (document.getElementById('admUserSearch')?.value || '').toLowerCase();
+            const q = (getFieldValue('admUserSearch') || '').toLowerCase();
             document.querySelectorAll('#admUsersList .deal-box').forEach(card => {
                 card.style.display = card.textContent.toLowerCase().includes(q) ? 'block' : 'none';
             });
@@ -4724,8 +4860,8 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
         }
 
         async function admBanFromForm(unban) {
-            const target_id = document.getElementById('admTargetId')?.value;
-            const reason = document.getElementById('admBanReasonInput')?.value.trim() || 'Нарушение правил сервиса Frozen Ice';
+            const target_id = getFieldValue('admTargetId');
+            const reason = (getFieldValue('admBanReasonInput') || '').trim() || 'Нарушение правил сервиса Frozen Ice';
             if (!target_id) { showToast('Укажите Telegram ID'); return; }
             await admBanToggle(target_id, unban, reason);
         }
@@ -4761,7 +4897,7 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
 
         async function admSendChatReply() {
             const inp = document.getElementById('admChatReplyInput');
-            const text = inp?.value.trim();
+            const text = inp ? inp.value.trim() : undefined;
             if (!text || !activeAdminChatUid) return;
             inp.value = '';
             await apiCall('/api/chat_send', { target_user_id: activeAdminChatUid, text, sender: 'admin' });
@@ -5019,8 +5155,28 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
         // 11. ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ
         // ============================================================
         async function bootstrap() {
+            document.getElementById('winterSplashScreen').setAttribute('data-startup-managed', '1');
             applyTranslations();
+            tg = await waitForTelegramSdk();
+            if (!tg) {
+                showStartupError('Не удалось подключиться к Telegram. Проверьте интернет и повторите загрузку.', 'Could not connect to Telegram. Check your connection and try again.');
+                return;
+            }
+            initializeTelegram();
+            if (!tg.initData) {
+                showStartupError('Откройте мини-приложение из Telegram и повторите попытку.', 'Open the Mini App from Telegram and try again.');
+                return;
+            }
             const initRes = await apiCall('/api/init', { lang: currentLang });
+            if (initRes.banned) { hideSplash(); return; }
+            if (!initRes.success) {
+                if (initRes.error === 'Telegram authorization failed') {
+                    showStartupError('Не удалось подтвердить вход. Закройте приложение и откройте его заново из Telegram.', 'Unable to verify your login. Close this app and reopen it in Telegram.');
+                } else {
+                    showStartupError('Сервер не отвечает. Проверьте соединение и повторите загрузку.', 'The server is not responding. Check your connection and try again.');
+                }
+                return;
+            }
             if (initRes.success) {
                 isUserAdmin = Boolean(initRes.is_admin);
                 userCompletedDealsCount = initRes.completed_deals || 0;
@@ -5036,13 +5192,26 @@ body { background-image:radial-gradient(ellipse at 50% 0%,#142c42 0%,transparent
                     document.getElementById('statVol').textContent = initRes.stats.volume_ton;
                 }
             }
-            await Promise.all([loadBalance(), loadDeals(), loadReviews(), loadMarket()]);
+            const balanceReady = await loadBalance();
+            if (document.getElementById('bannedOverlay').style.display === 'flex') { hideSplash(); return; }
+            if (!balanceReady) {
+                showStartupError('Не удалось получить баланс. Повторите загрузку.', 'Could not load your balance. Try again.');
+                return;
+            }
+            // Load remaining reads in the background. The market fetch is triggered when its page opens.
+            hideSplash();
             const startPage = urlParams.get('page');
             if (startPage && document.getElementById('page-' + startPage)) {
-                showPage(startPage);
+                showPage(startPage, true);
             }
+            if (startPage !== 'deals') loadDeals().catch(() => {});
+            if (startPage !== 'reviews') loadReviews().catch(() => {});
+            // Decorational canvas is not on the critical startup path.
+            setTimeout(initSnow, 100);
         }
-        bootstrap();
+        bootstrap().catch(() => {
+            showStartupError('Не удалось запустить приложение. Попробуйте ещё раз.', 'Could not start the app. Try again.');
+        });
     </script>
 </body>
 </html>
