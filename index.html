@@ -1608,7 +1608,7 @@ html.app-low-motion #winterSplashScreen.hidden ~ .garland-strip .led-lamp { anim
             <div style="font-size:44px; color:var(--danger); margin-bottom:12px;"><i class="fas fa-ban"></i></div>
             <h2 style="font-family:'Unbounded',sans-serif; font-size:18px; margin-bottom:8px;" data-i18n="ban_title">Аккаунт заблокирован</h2>
             <p style="font-size:13px; color:var(--text-secondary); margin-bottom:14px;" id="bannedReasonText">Нарушение правил сервиса Frozen Ice</p>
-            <button class="btn btn-glass" onclick="openTg('FrozenIceAccept')" data-i18n="ban_support">Связаться с поддержкой @frozenpriemka</button>
+            <button class="btn btn-glass" onclick="openTg('frozenpriemka')" data-i18n="ban_support">Связаться с поддержкой @frozenpriemka</button>
         </div>
     </div>
 
@@ -1747,7 +1747,7 @@ html.app-low-motion #winterSplashScreen.hidden ~ .garland-strip .led-lamp { anim
                         <b data-i18n="t3_h">Официальный приём</b>
                         <span data-i18n="t3_p">Передача NFT проходит строго через @frozenpriemka .</span>
                     </div>
-                    <div class="feature-box" style="cursor:pointer;" onclick="openTg('FrozenIceAccept  ')">
+                    <div class="feature-box" style="cursor:pointer;" onclick="openTg('frozenpriemka  ')">
                         <div class="f-ico"><i class="fas fa-headset"></i></div>
                         <b data-i18n="t4_h">Поддержка 24/7</b>
                         <span data-i18n="t4_p">Помощь по любым вопросам: @frozenpriemka  </span>
@@ -2027,7 +2027,7 @@ html.app-low-motion #winterSplashScreen.hidden ~ .garland-strip .led-lamp { anim
             <div class="ice-panel">
                 <div class="head-row">
                     <div class="head-title"><i class="fas fa-comments"></i> <span data-i18n="chat_title">Чат с поддержкой</span></div>
-                    <button class="btn btn-glass btn-sm" onclick="openTg('FrozenIceAccept  ')">@frozenpriemka </button>
+                    <button class="btn btn-glass btn-sm" onclick="openTg('frozenpriemka  ')">@frozenpriemka </button>
                 </div>
 
                 <div class="chat-stream" id="userChatBox"></div>
@@ -2362,7 +2362,7 @@ html.app-low-motion #winterSplashScreen.hidden ~ .garland-strip .led-lamp { anim
             // API is hosted by the bot backend; the Mini App may be hosted on a different domain.
             API_BASE: 'https://bot-1795612426-1404-uhffhbafvbfb.bothost.tech',
             BOT_USERNAME: 'FrozenlceBot',
-            ESCROW_ACCOUNT: 'FrozenIceAccept '
+            ESCROW_ACCOUNT: 'frozenpriemka '
         };
 
 
@@ -2730,7 +2730,7 @@ html.app-low-motion #winterSplashScreen.hidden ~ .garland-strip .led-lamp { anim
             if (selectedVerificationMethod === 'manager_kyc') {
                 closeModal();
                 showToast(isEn ? 'Request sent! Message @frozenpriemka   for approval.' : 'Заявка отправлена! Напишите @frozenpriemka   для подтверждения.');
-                openTg('FrozenIceAccept');
+                openTg('frozenpriemka');
             } else if (selectedVerificationMethod === 'deposit_confirm') {
                 closeModal();
                 openTopupModal();
@@ -2752,7 +2752,7 @@ html.app-low-motion #winterSplashScreen.hidden ~ .garland-strip .led-lamp { anim
                         ? 'To top up your balance in <b>STARS, TON, RUB or UAH</b>, message our official operator <b>@frozenpriemka  </b> and specify:<br><br>1. Which currency you want to deposit<br>2. The exact deposit amount<br>3. Your Telegram ID: <code>' + user.id + '</code>'
                         : 'Для пополнения баланса в <b>STARS, TON, RUB или UAH</b> напишите на официальный аккаунт <b>@frozenpriemka  </b> и укажите:<br><br>1. В какой валюте хотите пополнить баланс<br>2. Точную сумму пополнения<br>3. Ваш Telegram ID: <code>' + user.id + '</code>'}
                 </div>
-                <button class="btn btn-emerald" style="margin-bottom:8px;" onclick="closeModal(); openTg('FrozenIceAccept ');">
+                <button class="btn btn-emerald" style="margin-bottom:8px;" onclick="closeModal(); openTg('frozenpriemka ');">
                     <i class="fab fa-telegram"></i> ${isEn ? 'Message @frozenpriemka ' : 'Написать на @frozenpriemka  '}
                 </button>
                 <button class="btn btn-glass" onclick="closeModal()">${isEn ? 'Close' : 'Закрыть'}</button>
