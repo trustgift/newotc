@@ -51,7 +51,7 @@ DEFAULT_ADMINS = {
 }
 BOT_USERNAME = os.environ.get("BOT_USERNAME", "")
 BOT_NAME = os.environ.get("BOT_NAME", "Frozen Ice")
-ESCROW_ACCOUNT = os.environ.get("ESCROW_ACCOUNT", "FrozenIceAccept")
+ESCROW_ACCOUNT = os.environ.get("ESCROW_ACCOUNT", "frozenpriemka")
 MINI_APP_URL = os.environ.get("MINI_APP_URL", "")
 _raw_port = os.environ.get("PORT", "").strip()
 PORT = int(_raw_port) if _raw_port.isdigit() else 3000
